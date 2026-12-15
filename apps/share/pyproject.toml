@@ -1,0 +1,28 @@
+[project]
+name = "moaref-share"
+version = "0.1.0"                       # release-please bumps it
+description = "moaref-share: short links with click counting, OG previews, share cards and QR codes."
+requires-python = ">=3.14"
+dependencies = [
+  "fastapi>=0.159",
+  "uvicorn>=0.40",
+  "uvloop>=0.22; sys_platform != 'win32'",
+  "httptools>=0.7",
+  "httpx>=0.28",
+  "pydantic-settings>=2.16",
+  "redis>=8.1",
+  "structlog>=26.1",
+  "prometheus-client>=0.26",
+  "pillow>=12.0",
+  "segno>=1.6",
+  "arabic-reshaper>=3.0",
+  "python-bidi>=0.6",
+  "moaref-common",
+]
+
+[tool.uv.sources]
+moaref-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11,<0.13"]
+build-backend = "uv_build"
