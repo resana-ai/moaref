@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moaref.resana.ai/events/moaref.referral.status_changed.json",
+  "title": "moaref.referral.status_changed",
+  "description": "A confirmed referral moved (ATS, HR, candidate or system); never the reason or the offer.",
+  "$defs": {
+    "Actor": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "user",
+            "system"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Id"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "Actor",
+      "type": "object"
+    }
+  },
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "moaref.referral.status_changed"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "A confirmed referral moved (ATS, HR, candidate or system); never the reason or the offer.",
+      "properties": {
+        "referral_id": {
+          "title": "Referral Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "From"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        },
+        "coarse_status": {
+          "enum": [
+            "received",
+            "in_review",
+            "interviewing",
+            "hired",
+            "closed"
+          ],
+          "title": "Coarse Status",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "ats",
+            "hr",
+            "candidate",
+            "system"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "ats_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ats Ref"
+        },
+        "hire_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hire Date"
+        },
+        "actor": {
+          "$ref": "#/$defs/Actor"
+        },
+        "changed_at": {
+          "format": "date-time",
+          "title": "Changed At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "referral_id",
+        "tenant_id",
+        "from",
+        "to",
+        "coarse_status",
+        "source",
+        "ats_ref",
+        "hire_date",
+        "actor",
+        "changed_at"
+      ],
+      "title": "ReferralStatusChanged",
+      "type": "object"
+    }
+  }
+}

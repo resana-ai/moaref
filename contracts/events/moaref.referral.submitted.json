@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moaref.resana.ai/events/moaref.referral.submitted.json",
+  "title": "moaref.referral.submitted",
+  "description": "A candidate confirmed a referral (link apply or direct invitation).",
+  "$defs": {
+    "JobRef": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "id"
+      ],
+      "title": "JobRef",
+      "type": "object"
+    }
+  },
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "moaref.referral.submitted"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "A candidate confirmed a referral (link apply or direct invitation).",
+      "properties": {
+        "referral_id": {
+          "title": "Referral Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "program_id": {
+          "title": "Program Id",
+          "type": "string"
+        },
+        "job_ref": {
+          "$ref": "#/$defs/JobRef"
+        },
+        "campaign_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Campaign Id"
+        },
+        "referrer_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Referrer User Id"
+        },
+        "mode": {
+          "enum": [
+            "link",
+            "direct",
+            "mcp"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "relationship_kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Relationship Kind"
+        },
+        "candidate_resana_user_id": {
+          "title": "Candidate Resana User Id",
+          "type": "string"
+        },
+        "consent_grant_id": {
+          "title": "Consent Grant Id",
+          "type": "string"
+        },
+        "credit": {
+          "enum": [
+            "primary",
+            "secondary",
+            "none"
+          ],
+          "title": "Credit",
+          "type": "string"
+        },
+        "submitted_at": {
+          "format": "date-time",
+          "title": "Submitted At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "referral_id",
+        "tenant_id",
+        "program_id",
+        "job_ref",
+        "campaign_id",
+        "referrer_user_id",
+        "mode",
+        "relationship_kind",
+        "candidate_resana_user_id",
+        "consent_grant_id",
+        "credit",
+        "submitted_at"
+      ],
+      "title": "ReferralSubmitted",
+      "type": "object"
+    }
+  }
+}

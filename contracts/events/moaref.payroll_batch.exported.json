@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moaref.resana.ai/events/moaref.payroll_batch.exported.json",
+  "title": "moaref.payroll_batch.exported",
+  "description": "A payroll file is ready: fetch it with ``GET /v1/payroll-batches/{id}/file``.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "moaref.payroll_batch.exported"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "A payroll file is ready: fetch it with ``GET /v1/payroll-batches/{id}/file``.",
+      "properties": {
+        "payroll_batch_id": {
+          "title": "Payroll Batch Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "period": {
+          "title": "Period",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        },
+        "reward_count": {
+          "title": "Reward Count",
+          "type": "integer"
+        },
+        "file_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Sha256"
+        },
+        "exported_at": {
+          "format": "date-time",
+          "title": "Exported At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "payroll_batch_id",
+        "tenant_id",
+        "period",
+        "version",
+        "reward_count",
+        "file_sha256",
+        "exported_at"
+      ],
+      "title": "PayrollBatchExported",
+      "type": "object"
+    }
+  }
+}
