@@ -1,0 +1,39 @@
+{
+  "$comment": "kadr's published contract of the event's data (contracts/events/kadr.candidate.hired.json at bf8e519); Moaref consumes it",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kadr.resana.ai/contracts/events/kadr.candidate.hired.json",
+  "title": "CandidateHired",
+  "description": "The data field of the CloudEvent kadr.candidate.hired.",
+  "additionalProperties": false,
+  "properties": {
+    "application_id": {
+      "title": "Application Id",
+      "type": "string"
+    },
+    "candidate_id": {
+      "title": "Candidate Id",
+      "type": "string"
+    },
+    "job_id": {
+      "title": "Job Id",
+      "type": "string"
+    },
+    "hired_at": {
+      "format": "date-time",
+      "title": "Hired At",
+      "type": "string"
+    },
+    "source": {
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "application_id",
+    "candidate_id",
+    "job_id",
+    "hired_at",
+    "source"
+  ],
+  "type": "object"
+}

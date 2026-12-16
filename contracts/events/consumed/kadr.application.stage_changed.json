@@ -1,0 +1,115 @@
+{
+  "$comment": "kadr's published contract of the event's data (contracts/events/kadr.application.stage_changed.json at bf8e519); Moaref consumes it",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kadr.resana.ai/contracts/events/kadr.application.stage_changed.json",
+  "title": "ApplicationStageChanged",
+  "description": "The data field of the CloudEvent kadr.application.stage_changed.",
+  "$defs": {
+    "Actor": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "user",
+            "agent",
+            "service",
+            "system"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "Actor",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "application_id": {
+      "title": "Application Id",
+      "type": "string"
+    },
+    "job_id": {
+      "title": "Job Id",
+      "type": "string"
+    },
+    "from_stage": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "From Stage"
+    },
+    "to_stage": {
+      "title": "To Stage",
+      "type": "string"
+    },
+    "stage_category": {
+      "title": "Stage Category",
+      "type": "string"
+    },
+    "core_status": {
+      "title": "Core Status",
+      "type": "string"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    },
+    "actor": {
+      "$ref": "#/$defs/Actor"
+    },
+    "reason_code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason Code"
+    },
+    "pool_suggested": {
+      "default": false,
+      "title": "Pool Suggested",
+      "type": "boolean"
+    },
+    "resana_application_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resana Application Id"
+    }
+  },
+  "required": [
+    "application_id",
+    "job_id",
+    "to_stage",
+    "stage_category",
+    "core_status",
+    "status",
+    "actor"
+  ],
+  "type": "object"
+}
