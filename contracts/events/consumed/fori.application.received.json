@@ -1,0 +1,139 @@
+{
+  "$comment": "fori's published contract (contracts/events/fori.application.received.json at 57c9f5d); Moaref consumes it",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fori.resana.ai/events/fori.application.received.json",
+  "title": "fori.application.received",
+  "description": "An application arrived; ``eligibility`` never says \"rejected\" (a rule is never a no).",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "fori.application.received"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "$defs": {
+        "Source": {
+          "additionalProperties": false,
+          "properties": {
+            "channel": {
+              "title": "Channel",
+              "type": "string"
+            },
+            "publication_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Publication Id"
+            }
+          },
+          "required": [
+            "channel"
+          ],
+          "title": "Source",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "An application arrived; ``eligibility`` never says \"rejected\" (a rule is never a no).",
+      "properties": {
+        "application_id": {
+          "title": "Application Id",
+          "type": "string"
+        },
+        "requisition_id": {
+          "title": "Requisition Id",
+          "type": "string"
+        },
+        "branch_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Branch Ids",
+          "type": "array"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "eligibility": {
+          "enum": [
+            "eligible",
+            "needs_review",
+            "waitlisted"
+          ],
+          "title": "Eligibility",
+          "type": "string"
+        },
+        "resana_application_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resana Application Id"
+        },
+        "referral_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Referral Ref"
+        }
+      },
+      "required": [
+        "application_id",
+        "requisition_id",
+        "branch_ids",
+        "source",
+        "eligibility"
+      ],
+      "title": "ApplicationReceived",
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "$comment": "fori's published contract (contracts/events/fori.candidate.hired.json at 57c9f5d); Moaref consumes it",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fori.resana.ai/events/fori.candidate.hired.json",
+  "title": "fori.candidate.hired",
+  "description": "The applicant accepted an offer. Fori records the hire with Core (``PUT /hires/{ref_id}``)\nunder the applicant's grant; Pazira opens an onboarding case from ``hire_ref``.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "fori.candidate.hired"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "$defs": {
+        "HireRef": {
+          "additionalProperties": false,
+          "description": "Where onboarding reads the hire: Core ``GET /products/fori/hires/{ref_id}`` under the\napplicant's grant (purpose ``pazira.onboarding``).",
+          "properties": {
+            "product": {
+              "const": "fori",
+              "default": "fori",
+              "title": "Product",
+              "type": "string"
+            },
+            "ref_id": {
+              "title": "Ref Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "ref_id"
+          ],
+          "title": "HireRef",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "The applicant accepted an offer. Fori records the hire with Core (``PUT /hires/{ref_id}``)\nunder the applicant's grant; Pazira opens an onboarding case from ``hire_ref``.",
+      "properties": {
+        "application_id": {
+          "title": "Application Id",
+          "type": "string"
+        },
+        "applicant_id": {
+          "title": "Applicant Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "hire_ref": {
+          "$ref": "#/$defs/HireRef"
+        },
+        "opening_id": {
+          "title": "Opening Id",
+          "type": "string"
+        },
+        "branch_id": {
+          "title": "Branch Id",
+          "type": "string"
+        },
+        "offer_id": {
+          "title": "Offer Id",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "resana_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resana User Id"
+        },
+        "hired_at": {
+          "format": "date-time",
+          "title": "Hired At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "application_id",
+        "applicant_id",
+        "tenant_id",
+        "hire_ref",
+        "opening_id",
+        "branch_id",
+        "offer_id",
+        "source",
+        "hired_at"
+      ],
+      "title": "CandidateHired",
+      "type": "object"
+    }
+  }
+}

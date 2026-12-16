@@ -1,0 +1,91 @@
+{
+  "$comment": "fori's published contract (contracts/events/fori.application.status_changed.json at 57c9f5d); Moaref consumes it",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fori.resana.ai/events/fori.application.status_changed.json",
+  "title": "fori.application.status_changed",
+  "description": "Public status of an application (Core ``applications`` shows it to Resana applicants).",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "fori.application.status_changed"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "Public status of an application (Core ``applications`` shows it to Resana applicants).",
+      "properties": {
+        "application_id": {
+          "title": "Application Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "booked",
+            "interviewed",
+            "offered",
+            "hired",
+            "rejected",
+            "withdrawn"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "changed_at": {
+          "format": "date-time",
+          "title": "Changed At",
+          "type": "string"
+        },
+        "resana_application_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resana Application Id"
+        }
+      },
+      "required": [
+        "application_id",
+        "status",
+        "changed_at"
+      ],
+      "title": "ApplicationStatusChanged",
+      "type": "object"
+    }
+  }
+}
