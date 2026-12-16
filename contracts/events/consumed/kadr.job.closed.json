@@ -1,0 +1,34 @@
+{
+  "$comment": "kadr's published contract of the event's data (contracts/events/kadr.job.closed.json at bf8e519); Moaref consumes it",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kadr.resana.ai/contracts/events/kadr.job.closed.json",
+  "title": "JobClosed",
+  "description": "The data field of the CloudEvent kadr.job.closed.",
+  "additionalProperties": false,
+  "properties": {
+    "job_id": {
+      "title": "Job Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "closed_at": {
+      "format": "date-time",
+      "title": "Closed At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "job_id",
+    "tenant_id",
+    "reason",
+    "closed_at"
+  ],
+  "type": "object"
+}
