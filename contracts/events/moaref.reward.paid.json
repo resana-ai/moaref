@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moaref.resana.ai/events/moaref.reward.paid.json",
+  "title": "moaref.reward.paid",
+  "description": "The payroll run that included the reward was marked paid.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "moaref.reward.paid"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "The payroll run that included the reward was marked paid.",
+      "properties": {
+        "reward_id": {
+          "title": "Reward Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "referral_id": {
+          "title": "Referral Id",
+          "type": "string"
+        },
+        "payroll_batch_id": {
+          "title": "Payroll Batch Id",
+          "type": "string"
+        },
+        "period": {
+          "title": "Period",
+          "type": "string"
+        },
+        "marked_paid_at": {
+          "format": "date-time",
+          "title": "Marked Paid At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reward_id",
+        "tenant_id",
+        "referral_id",
+        "payroll_batch_id",
+        "period",
+        "marked_paid_at"
+      ],
+      "title": "RewardPaid",
+      "type": "object"
+    }
+  }
+}

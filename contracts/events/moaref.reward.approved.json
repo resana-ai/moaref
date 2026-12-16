@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moaref.resana.ai/events/moaref.reward.approved.json",
+  "title": "moaref.reward.approved",
+  "description": "An approver (never the referrer, never whoever confirmed employment) approved a reward.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "moaref.reward.approved"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "An approver (never the referrer, never whoever confirmed employment) approved a reward.",
+      "properties": {
+        "reward_id": {
+          "title": "Reward Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "referral_id": {
+          "title": "Referral Id",
+          "type": "string"
+        },
+        "referrer_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Referrer User Id"
+        },
+        "program_id": {
+          "title": "Program Id",
+          "type": "string"
+        },
+        "approved_at": {
+          "format": "date-time",
+          "title": "Approved At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reward_id",
+        "tenant_id",
+        "referral_id",
+        "referrer_user_id",
+        "program_id",
+        "approved_at"
+      ],
+      "title": "RewardApproved",
+      "type": "object"
+    }
+  }
+}
