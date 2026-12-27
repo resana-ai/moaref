@@ -1,0 +1,14 @@
+apiVersion: v2
+name: moaref
+description: Moaref (معرف) — a Resana product.
+type: application
+version: 0.1.0 # chart version == release version (release-please)
+appVersion: "0.1.0"
+icon: https://raw.githubusercontent.com/resana-ai/moaref/main/packages/ui/brand/products/moaref/moaref-icon-512.png
+home: https://moaref.resana.ai
+sources:
+  - https://github.com/resana-ai/moaref
+dependencies:
+  - name: resana-service
+    version: "~3.0.0"
+    repository: file://../resana-service # oci://ghcr.io/resana-ai/charts once published
