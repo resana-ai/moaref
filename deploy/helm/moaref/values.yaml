@@ -1,0 +1,228 @@
+# Defaults for every environment; per-environment values live in resana-ai/gitops
+# (envs/<env>/products/moaref.yaml). values.schema.json validates this file.
+
+environment: production
+team: moaref
+
+image:
+  registry: ghcr.io
+  repository: resana-ai/moaref
+  tag: "" # defaults to .Chart.AppVersion
+  digests: {}
+  requireDigests: false
+  pullPolicy: IfNotPresent
+
+host: moaref.resana.ai
+gateway: { name: public, namespace: envoy-gateway-system, sectionName: https }
+
+kafka:
+  bootstrap: kafka-bootstrap.kafka.svc:9092
+
+components:
+  web:
+    enabled: true
+    port: 3000
+    path: /
+    replicas: 3
+    env:
+      # Kubernetes sets HOSTNAME to the pod name, and Next's standalone server listens on it
+      HOSTNAME: "0.0.0.0"
+      ENVIRONMENT: production # the web refuses to start without real secrets and an https address
+    resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 384Mi } }
+    autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 10, targetCPU: 70 }
+    pdb: { minAvailable: 2 }
+    probes: { liveness: /api/healthz, readiness: /api/healthz }
+    ingressFrom: [gateway]
+    egressTo: [api, identity, otel]
+  api:
+    enabled: true
+    port: 8000
+    path: /api
+    rewritePrefix: / # FastAPI runs with root_path=/api
+    args: ["moaref_api"]
+    replicas: 3
+    resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }
+    autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 20, targetCPU: 65 }
+    pdb: { minAvailable: 2 }
+    probes: { liveness: /livez, readiness: /readyz, startup: /livez }
+    metrics: true
+    ingressFrom: [gateway, web, share, monitoring]
+    egressTo: [postgres, valkey, kafka, core, identity, otel, internet]
+  # Outbox relay, Kafka consumers, deliveries to ATS destinations and the short loops of the
+  # product doc's job table (campaign tick, status notifications, leaderboard). Same image as api.
+  worker:
+    enabled: true
+    image: api
+    args: ["moaref_api.worker"]
+    replicas: 2
+    resources: { requests: { cpu: 200m, memory: 256Mi }, limits: { memory: 512Mi } }
+    keda:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 8
+      topic: moaref-int.delivery
+      consumerGroup: moaref-api
+      lagThreshold: "100"
+      cpu: 70
+    pdb: { minAvailable: 1 }
+    terminationGracePeriodSeconds: 60
+    egressTo: [postgres, valkey, kafka, core, identity, otel, internet]
+  # moaref-share: /r/{code} redirects with click counting, OG previews, share cards and QR codes.
+  share:
+    enabled: true
+    port: 8080
+    paths: [/r, /c, /q]
+    args: ["moaref_share"]
+    replicas: 2
+    resources: { requests: { cpu: 150m, memory: 192Mi }, limits: { memory: 384Mi } }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 12, targetCPU: 70 }
+    pdb: { minAvailable: 1 }
+    probes: { liveness: /livez, readiness: /readyz }
+    metrics: true
+    ingressFrom: [gateway, monitoring]
+    egressTo: [api, valkey, otel]
+
+# One CronJob per row of the "background jobs" table of the product doc (python -m <module>).
+# Asia/Tehran time. The minute loops (campaign tick, status notifications, leaderboard) and the
+# 10-second click flush run inside the worker and share pods instead.
+cronJobs:
+  - { name: expire-candidate-invites, schedule: "7 * * * *", args: ["moaref_api.jobs", "expire-candidate-invites"] }
+  - { name: remind-candidates, schedule: "17 * * * *", args: ["moaref_api.jobs", "remind-candidates"] }
+  - { name: purge-pending-uploads, schedule: "27 * * * *", args: ["moaref_api.jobs", "purge-pending-uploads"] }
+  - { name: cleanup-files, schedule: "37 * * * *", args: ["moaref_api.jobs", "cleanup-files"] }
+  - { name: ats-health, schedule: "*/15 * * * *", args: ["moaref_api.jobs", "ats-health"] }
+  - { name: ats-csv-files, schedule: "0 7 * * *", args: ["moaref_api.jobs", "ats-csv-files"] }
+  - { name: reward-due-scan, schedule: "0 8 * * *", args: ["moaref_api.jobs", "reward-due-scan"] }
+  - { name: payroll-cutoff, schedule: "0 6 * * *", args: ["moaref_api.jobs", "payroll-cutoff"] }
+  - { name: stale-referrals, schedule: "0 9 * * *", args: ["moaref_api.jobs", "stale-referrals"] }
+  - { name: hiring-stats-reminder, schedule: "30 9 * * *", args: ["moaref_api.jobs", "hiring-stats-reminder"] }
+  - { name: expire-member-invites, schedule: "45 1 * * *", args: ["moaref_api.jobs", "expire-member-invites"] }
+  - { name: forget-bot-updates, schedule: "50 1 * * *", args: ["moaref_api.jobs", "forget-bot-updates"] }
+  - { name: usage-report, schedule: "0 2 * * *", args: ["moaref_api.jobs", "usage-report"] }
+  - { name: retention, schedule: "0 3 * * *", args: ["moaref_api.jobs", "retention"], activeDeadlineSeconds: 7200 }
+
+migrations:
+  enabled: true
+  component: api
+  args: ["moaref_api.migrate", "upgrade", "head"]
+
+jobResources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
+
+smokeTest:
+  component: api
+
+# Non-secret settings shared by every component (values may use templates).
+config:
+  MOAREF_ENV: '{{ .Values.environment | replace "production" "prod" }}'
+  MOAREF_ROOT_PATH: /api
+  MOAREF_PUBLIC_URL: "https://{{ .Values.host }}"
+  MOAREF_REDIS_URL: redis://valkey.valkey.svc:6379/0
+  MOAREF_KAFKA_BOOTSTRAP: "{{ .Values.kafka.bootstrap }}"
+  # Resana Core: "Sign in with Resana" and the Platform API (its client is moaref-api)
+  MOAREF_OIDC_ISSUER: https://core.resana.ai
+  MOAREF_OIDC_JWKS_URL: https://core.resana.ai/.well-known/jwks.json
+  MOAREF_PLATFORM_API_URL: https://core.resana.ai/platform/v1
+  MOAREF_PLATFORM_TOKEN_URL: https://core.resana.ai/oauth/token
+  MOAREF_PLATFORM_CLIENT_ID: moaref-api
+  MOAREF_OTEL_ENDPOINT: http://otel-collector.observability.svc:4318
+  # Public address of the MCP server: the resource in its RFC 9728 document (ADR 0018)
+  MOAREF_MCP_URL: "https://{{ .Values.host }}/api/mcp"
+  MOAREF_MCP_ALLOWED_HOSTS: '["{{ .Values.host }}","{{ .Release.Name }}-api.{{ .Release.Namespace }}.svc:8000"]'
+  MOAREF_SHARE_URL: "https://{{ .Values.host }}"
+  MOAREF_WEB_URL: "https://{{ .Values.host }}"
+  MOAREF_SHARE_ENV: '{{ .Values.environment | replace "production" "prod" }}'
+  MOAREF_SHARE_API_URL: "http://{{ .Release.Name }}-api:8000"
+  MOAREF_SHARE_WEB_URL: "https://{{ .Values.host }}"
+  MOAREF_SHARE_SHARE_URL: "https://{{ .Values.host }}"
+  MOAREF_SHARE_REDIS_URL: redis://valkey.valkey.svc:6379/1
+  API_INTERNAL_URL: "http://{{ .Release.Name }}-api:8000"
+  APP_URL: "https://{{ .Values.host }}"
+  OIDC_ISSUER: https://core.resana.ai
+  # Core's assistant: the dashboard links to it, the pages start its reviewed playbooks
+  RESANA_HIRE_COPILOT_URL: https://core.resana.ai/copilot
+  RESANA_WORKFLOWS_URL: https://core.resana.ai/copilot
+  # Core as browsers reach it; the pages' own assistant opens there
+  RESANA_CORE_PUBLIC_URL: https://core.resana.ai
+  RESANA_COPILOT_URL: "{{ .Values.config.RESANA_CORE_PUBLIC_URL }}/copilot"
+  OIDC_CLIENT_ID: moaref
+  OIDC_SCOPES: openid profile moaref.programs:read moaref.programs:write moaref.jobs:read moaref.jobs:write moaref.campaigns:read moaref.campaigns:write moaref.members:read moaref.members:write moaref.referrals:read moaref.referrals:write moaref.me:read moaref.me:write moaref.rewards:read moaref.rewards:write moaref.payroll:read moaref.payroll:write moaref.ats:read moaref.ats:write moaref.settings:read moaref.settings:write moaref.reports:read core.ai:use
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc:4318
+
+# Vault KV path read by External Secrets: MOAREF_SECRET_KEY, MOAREF_PLATFORM_CLIENT_SECRET,
+# MOAREF_INTERNAL_TOKEN and MOAREF_SHARE_INTERNAL_TOKEN (the same value: moaref-share → api),
+# MOAREF_SHARE_SECRET_KEY, OIDC_CLIENT_SECRET, SESSION_SECRET, pg_username, pg_password.
+secrets:
+  store: vault
+  storeKind: ClusterSecretStore
+  path: products/moaref
+  refreshInterval: 1h
+  databaseUrlKey: MOAREF_DATABASE_URL
+
+postgres:
+  enabled: true
+  instances: 3
+  storage: 50Gi
+  database: moaref
+  owner: moaref
+  poolerInstances: 2
+  parameters: { max_connections: "200", shared_buffers: "1GB" }
+  backups: { enabled: true, objectStore: moaref-backups }
+
+networkPolicy:
+  enabled: true
+  monitoringNamespace: monitoring
+  # Named egress targets that components list in egressTo (components and "postgres" are built in).
+  targets:
+    kafka:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kafka } } }]
+      ports: [{ port: 9092, protocol: TCP }]
+    core:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: core } } }]
+      ports: [{ port: 8000, protocol: TCP }]
+    identity:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: identity } } }]
+      ports: [{ port: 8080, protocol: TCP }, { port: 443, protocol: TCP }]
+    valkey:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: valkey } } }]
+      ports: [{ port: 6379, protocol: TCP }]
+    otel:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: observability } } }]
+      ports: [{ port: 4317, protocol: TCP }, { port: 4318, protocol: TCP }]
+    # Customer ATS endpoints (Greenhouse, Lever, webhooks, SFTP) through the egress proxy only.
+    internet:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: egress } } }]
+      ports: [{ port: 3128, protocol: TCP }]
+  jobEgressTo: [postgres, valkey, kafka, core, identity, otel, api, web, internet]
+
+# Production canary for api and web (gitops turns this on per environment).
+rollouts:
+  enabled: false
+  components: [api, web, share]
+  prometheus: http://prometheus.monitoring.svc:9090
+
+# SLOs of the product doc, as code (Sloth). {{ .service }} is the component's service name.
+slos:
+  - component: api
+    name: availability
+    objective: 99.9
+    description: Moaref API answers without server errors
+    alert: MoarefApiAvailability
+    runbook: api-availability
+    errorQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}",http_response_status_code=~"5.."}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}]))'
+  - component: api
+    name: latency
+    objective: 99
+    description: 99% of Moaref API requests finish within 500 ms
+    alert: MoarefApiLatency
+    runbook: api-latency
+    errorQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}])) - sum(rate(http_server_request_duration_seconds_bucket{service="{{ .service }}",le="0.5"}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}]))'
+  - component: share
+    name: redirect-availability
+    objective: 99.95
+    description: Share links redirect or preview without server errors
+    alert: MoarefShareAvailability
+    runbook: share-availability
+    errorQuery: 'sum(rate(moaref_share_requests_total{service="{{ .service }}",status=~"5.."}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(moaref_share_requests_total{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}]))'
