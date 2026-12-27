@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+# One image recipe for every Next.js app of this repo; choose the app with --build-arg APP=web.
+ARG NODE_VERSION=24
+ARG MIRROR=docker.io
+
+FROM ${MIRROR}/library/node:${NODE_VERSION}-alpine AS base
+# Behind a TLS-intercepting proxy, pass its CA bundle as the optional build secret `ca_bundle`
+# (compose: CA_BUNDLE=/path/ca.pem); it is used for downloads only and never lands in a layer.
+RUN --mount=type=secret,id=ca_bundle,required=false \
+    if [ -s /run/secrets/ca_bundle ]; then \
+      export SSL_CERT_FILE=/run/secrets/ca_bundle NODE_EXTRA_CA_CERTS=/run/secrets/ca_bundle; \
+    fi; \
+    apk add --no-cache libc6-compat && npm install --global pnpm@12.14.0
+WORKDIR /repo
+
+FROM base AS deps
+ARG APP=web
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
+COPY apps/${APP}/package.json apps/${APP}/
+COPY packages/ts-config/package.json packages/ts-config/
+COPY packages/ui/package.json packages/ui/
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+    --mount=type=secret,id=ca_bundle,required=false \
+    if [ -s /run/secrets/ca_bundle ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca_bundle; fi; \
+    pnpm install --frozen-lockfile --filter "${APP}..."
+
+FROM deps AS build
+ARG APP=web
+# Next embeds the candidate upload CSP in routes-manifest.json at build time.
+ARG UPLOAD_ORIGIN
+COPY packages ./packages
+COPY apps/${APP} ./apps/${APP}
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN pnpm --filter "${APP}" build
+
+FROM ${MIRROR}/library/node:${NODE_VERSION}-alpine AS runtime
+ARG APP=web
+LABEL org.opencontainers.image.source="https://github.com/resana-ai/moaref" \
+      org.opencontainers.image.vendor="Resana AI" \
+      org.opencontainers.image.licenses="LicenseRef-Proprietary"
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 APP=${APP}
+WORKDIR /app
+RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
+COPY --from=build --chown=10001:10001 /repo/apps/${APP}/.next/standalone ./
+COPY --from=build --chown=10001:10001 /repo/apps/${APP}/.next/static ./apps/${APP}/.next/static
+COPY --from=build --chown=10001:10001 /repo/apps/${APP}/public ./apps/${APP}/public
+USER 10001
+EXPOSE 3000
+CMD ["sh", "-c", "exec node apps/${APP}/server.js"]
