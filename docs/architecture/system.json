@@ -1,0 +1,220 @@
+{
+  "name": "Moaref",
+  "subtitle": "From a referral link to a reward decision",
+  "chart": "moaref",
+  "mark": "apps/web/public/reference/mark.svg",
+  "nodes": {
+    "client": {
+      "at": [
+        0,
+        0
+      ],
+      "title": "Program and links",
+      "lines": [
+        "Employee referral workspace",
+        "Shared link service"
+      ],
+      "icon": "users"
+    },
+    "api": {
+      "at": [
+        1,
+        0
+      ],
+      "title": "Moaref API",
+      "lines": [
+        "Program terms and attribution",
+        "Candidate and referrer rights"
+      ],
+      "icon": "api"
+    },
+    "store": {
+      "at": [
+        2,
+        0
+      ],
+      "title": "PostgreSQL",
+      "lines": [
+        "Personal referrals and stages",
+        "Reward eligibility and outbox"
+      ],
+      "icon": "database"
+    },
+    "assistant": {
+      "at": [
+        0,
+        1
+      ],
+      "title": "Resana Copilot",
+      "lines": [
+        "Guided tasks and free text",
+        "Signed-in user context"
+      ],
+      "icon": "bot"
+    },
+    "gateway": {
+      "at": [
+        1,
+        1
+      ],
+      "title": "Core tool gateway",
+      "lines": [
+        "MCP scopes and access rules",
+        "Delegated tool calls"
+      ],
+      "icon": "gateway"
+    },
+    "model": {
+      "at": [
+        0,
+        2
+      ],
+      "title": "Core model router",
+      "lines": [
+        "Eligible models and budgets",
+        "Provider access when enabled"
+      ],
+      "icon": "model"
+    },
+    "review": {
+      "at": [
+        1,
+        2
+      ],
+      "title": "Human review",
+      "lines": [
+        "Check program eligibility",
+        "Review reward decisions"
+      ],
+      "icon": "shield"
+    },
+    "work": {
+      "at": [
+        2,
+        1
+      ],
+      "title": "Moaref worker",
+      "lines": [
+        "Check referral milestones",
+        "Process the event outbox"
+      ],
+      "icon": "worker"
+    },
+    "connection": {
+      "at": [
+        2,
+        2
+      ],
+      "title": "Kafka",
+      "lines": [
+        "Referral status and updates",
+        "Connected product events"
+      ],
+      "icon": "event"
+    }
+  },
+  "edges": [
+    {
+      "from": "client",
+      "to": "api",
+      "label": "HTTPS",
+      "optional": false,
+      "return": false
+    },
+    {
+      "from": "api",
+      "to": "store",
+      "label": "SQL",
+      "optional": false,
+      "return": false
+    },
+    {
+      "from": "assistant",
+      "to": "gateway",
+      "label": "Tools",
+      "optional": false,
+      "return": false
+    },
+    {
+      "from": "gateway",
+      "to": "api",
+      "label": "Scoped request",
+      "optional": false,
+      "return": false
+    },
+    {
+      "from": "assistant",
+      "to": "model",
+      "label": "When needed",
+      "optional": true,
+      "return": false
+    },
+    {
+      "from": "gateway",
+      "to": "review",
+      "label": "If required",
+      "optional": true,
+      "return": true
+    },
+    {
+      "from": "store",
+      "to": "work",
+      "label": "Read changes",
+      "optional": false,
+      "return": false
+    },
+    {
+      "from": "work",
+      "to": "connection",
+      "label": "Relay events",
+      "optional": false,
+      "return": false
+    }
+  ],
+  "workloads": {
+    "web": {
+      "key": "components.web",
+      "enabled": true,
+      "replicas": 3,
+      "cpu": "100m",
+      "memory": "192Mi",
+      "scaling": true,
+      "controller": "HPA",
+      "minimum": 3,
+      "maximum": 10
+    },
+    "api": {
+      "key": "components.api",
+      "enabled": true,
+      "replicas": 3,
+      "cpu": "250m",
+      "memory": "256Mi",
+      "scaling": true,
+      "controller": "HPA",
+      "minimum": 3,
+      "maximum": 20
+    },
+    "worker": {
+      "key": "components.worker",
+      "enabled": true,
+      "replicas": 2,
+      "cpu": "200m",
+      "memory": "256Mi",
+      "scaling": true,
+      "controller": "KEDA",
+      "minimum": 2,
+      "maximum": 8
+    },
+    "share": {
+      "key": "components.share",
+      "enabled": true,
+      "replicas": 2,
+      "cpu": "150m",
+      "memory": "192Mi",
+      "scaling": true,
+      "controller": "HPA",
+      "minimum": 2,
+      "maximum": 12
+    }
+  }
+}
