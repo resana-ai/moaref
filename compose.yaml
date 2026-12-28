@@ -1,0 +1,164 @@
+# `make dev` — the whole product on a laptop: apps, data, Resana Core (vendored in platform/core:
+# "Sign in with Resana", the Platform API, messaging, files, the AI layer and the event bus) and an
+# observability stack. Docker Hub images come through ${MIRROR} (a Harbor proxy inside Iran).
+# Host ports default to 3000 (web), 8000 (API), 8081 (share links), 8080 (Core), 5432, 3001
+# (Grafana) and 8025 (Mailpit, where every mail and SMS of the stack lands); override WEB_PORT,
+# API_PORT, SHARE_PORT, CORE_PORT, PG_PORT, GRAFANA_PORT and MAILPIT_PORT to run several Resana
+# products side by side (with CORE_PORT, also CORE_PUBLIC_URL and MOAREF_OIDC_ISSUER).
+# Behind a TLS-intercepting proxy, CA_BUNDLE=/path/ca.pem lets image builds download through it.
+name: moaref
+
+include:
+  - path:
+      - platform/core/deploy/compose/core.yaml
+      - deploy/compose/core.override.yaml
+    env_file: deploy/compose/core.env
+
+x-python: &python
+  build:
+    context: .
+    dockerfile: deploy/docker/python.Dockerfile
+    args: { APP: api, MIRROR: "${MIRROR:-docker.io}" }
+    secrets: [ca_bundle]
+  image: moaref/api:dev
+  env_file: [.env.dev]
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    valkey: { condition: service_healthy }
+    redpanda: { condition: service_healthy }
+    core: { condition: service_healthy } # sign-in keys, the Platform API and the AI layer
+
+services:
+  migrate:
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: api, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca_bundle]
+    image: moaref/api:dev
+    env_file: [.env.dev]
+    command: ["moaref_api.migrate", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *python
+    command: ["moaref_api"]
+    environment: # CI's contract fuzzing switches the rate limits off (refused in staging and prod)
+      MOAREF_RATE_LIMITS: ${MOAREF_RATE_LIMITS:-true}
+    ports: ["${API_PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 5s
+      retries: 30
+    develop:
+      watch:
+        - { action: rebuild, path: apps/api/src }
+        - { action: rebuild, path: packages/py-common/src }
+
+  worker: # outbox relay, Kafka consumers, ATS deliveries and the minute loops
+    <<: *python
+    command: ["moaref_api.worker"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  share: # moaref-share: /r/{code}, /c/{link_id}/{square,story}.png, /q/{code}.svg
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: share, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca_bundle]
+    image: moaref/share:dev
+    env_file: [.env.dev]
+    command: ["moaref_share"]
+    ports: ["${SHARE_PORT:-8081}:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/readyz')"]
+      interval: 5s
+      retries: 30
+    depends_on:
+      api: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args: { APP: web, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca_bundle]
+    image: moaref/web:dev
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      APP_URL: http://localhost:${WEB_PORT:-3000}
+      OIDC_ISSUER: http://core:8080
+      OIDC_PUBLIC_ISSUER: http://localhost:${CORE_PORT:-8080}
+      OIDC_CLIENT_ID: moaref
+      OIDC_SCOPES: openid profile email moaref.programs:read moaref.programs:write moaref.jobs:read moaref.jobs:write moaref.campaigns:read moaref.campaigns:write moaref.members:read moaref.members:write moaref.referrals:read moaref.referrals:write moaref.me:read moaref.me:write moaref.rewards:read moaref.rewards:write moaref.payroll:read moaref.payroll:write moaref.ats:read moaref.ats:write moaref.settings:read moaref.settings:write moaref.reports:read core.ai:use
+      SESSION_SECRET: dev-only-session-secret-dev-only-session
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:4318
+    ports: ["${WEB_PORT:-3000}:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/healthz"]
+      interval: 5s
+      retries: 30
+    depends_on:
+      api: { condition: service_healthy }
+      core: { condition: service_healthy }
+
+  postgres:
+    image: ${MIRROR:-docker.io}/library/postgres:18-alpine
+    environment: { POSTGRES_PASSWORD: postgres }
+    # over TCP: during first start the init scripts (Moaref's and Core's databases) run on a server
+    # that only listens on the socket, and the databases are not there yet
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U moaref -d moaref"], interval: 3s, retries: 30 }
+    ports: ["${PG_PORT:-5432}:5432"]
+    volumes:
+      - pg:/var/lib/postgresql
+      - ./deploy/compose/postgres-init.sql:/docker-entrypoint-initdb.d/10-moaref.sql:ro
+      - ./platform/core/deploy/docker/postgres-init-core.sql:/docker-entrypoint-initdb.d/20-core.sql:ro
+
+  valkey:
+    image: ${MIRROR:-docker.io}/valkey/valkey:9-alpine
+    healthcheck: { test: ["CMD", "valkey-cli", "ping"], interval: 3s, retries: 30 }
+
+  redpanda:
+    image: ${MIRROR:-docker.io}/redpandadata/redpanda:v26.2.2
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --overprovisioned
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+    healthcheck: { test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"], interval: 5s, retries: 30 }
+
+  minio: # Core's file store (S3): résumés, payroll files and exports
+    image: ${MIRROR:-docker.io}/pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+      # server-side encryption, as Core asks of its store; a dev-only key, as in Core's compose
+      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:-core-dev-key:cmVzYW5hLWNvcmUtZGV2LWttcy1rZXktMzItYnl0ZXM=}
+    volumes: [minio:/data]
+    healthcheck: { test: ["CMD", "mc", "ready", "local"], interval: 5s, retries: 30 }
+
+  otel: # Grafana + Prometheus + Loki + Tempo in one container
+    image: ${MIRROR:-docker.io}/grafana/otel-lgtm:0.37.0
+    ports: ["${GRAFANA_PORT:-3001}:3000"]
+    # The image's own probe, with time to start: its servers can need over a minute on a busy
+    # laptop or runner, and without a start period `up --wait` fails on a slow start.
+    healthcheck: { start_period: 5m, start_interval: 5s }
+
+  mailpit:
+    image: ${MIRROR:-docker.io}/axllent/mailpit:v1.31
+    ports: ["${MAILPIT_PORT:-8025}:8025"]
+
+secrets:
+  ca_bundle: # extra CA certificates for image builds only (empty file: none)
+    file: ${CA_BUNDLE:-deploy/docker/no-extra-ca.pem}
+
+volumes:
+  pg: {}
+  minio: {}
