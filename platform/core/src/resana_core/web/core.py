@@ -72,6 +72,14 @@ class Visitor:
             and oauth.redirect_allowed(client, uri)
         ):
             self.allow_form_target(uri)
+            # A registered client can suggest a language for this round trip.
+            # The sign-in forms carry the validated authorization request in
+            # 'next'. A suggestion never writes the person's Core preference.
+            query = self.request.query_params
+            locale = pick(
+                query.get("lang"), query.get("ui_locales"), params.get("ui_locales"), self.t.locale
+            )
+            self.t = Translator(locale)
 
     async def rollback(self, *rows: object) -> None:
         await self.session.rollback()
@@ -141,6 +149,14 @@ def _finish[R: (HTMLResponse, RedirectResponse)](v: Visitor, response: R) -> R:
 def lang_url(request: Request, lang: str) -> str:
     params = dict(request.query_params)
     params["lang"] = lang
+    target = params.get("next", "")
+    if target.startswith(f"{AUTHORIZE_PATH}?"):
+        # Subsequent forms post the inner URL. Keep the user's own selection
+        # there as well, preserving the client's other parameters and values.
+        nested = parse_qsl(urlsplit(target).query, keep_blank_values=True)
+        if any(k == "ui_locales" for k, _ in nested):
+            changed = [(k, lang if k == "ui_locales" else value) for k, value in nested]
+            params["next"] = f"{AUTHORIZE_PATH}?{urlencode(changed)}"
     return f"{request.url.path}?{urlencode(params)}"
 
 

@@ -93,7 +93,7 @@ services:
       OIDC_ISSUER: http://core:8080
       OIDC_PUBLIC_ISSUER: http://localhost:${CORE_PORT:-8080}
       OIDC_CLIENT_ID: moaref
-      OIDC_SCOPES: openid profile email moaref.programs:read moaref.programs:write moaref.jobs:read moaref.jobs:write moaref.campaigns:read moaref.campaigns:write moaref.members:read moaref.members:write moaref.referrals:read moaref.referrals:write moaref.me:read moaref.me:write moaref.rewards:read moaref.rewards:write moaref.payroll:read moaref.payroll:write moaref.ats:read moaref.ats:write moaref.settings:read moaref.settings:write moaref.reports:read core.ai:use
+      OIDC_SCOPES: openid profile email moaref.programs:read moaref.programs:write moaref.jobs:read moaref.jobs:write moaref.campaigns:read moaref.campaigns:write moaref.members:read moaref.members:write moaref.referrals:read moaref.referrals:write moaref.me:read moaref.me:write moaref.rewards:read moaref.rewards:write moaref.payroll:read moaref.payroll:write moaref.ats:read moaref.ats:write moaref.settings:read moaref.settings:write moaref.reports:read core.ai:use core.connections:write
       SESSION_SECRET: dev-only-session-secret-dev-only-session
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:4318
     ports: ["${WEB_PORT:-3000}:3000"]

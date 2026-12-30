@@ -700,3 +700,91 @@ diff --git a/platform/core/tests/integration/test_agents_api.py b/platform/core/
      assert third.json()["decision"] == "approval"
  
      # Moaref reads what was approved (the event carried no payload) and reports the outcome
+diff --git a/platform/core/src/resana_core/web/core.py b/platform/core/src/resana_core/web/core.py
+--- a/platform/core/src/resana_core/web/core.py
++++ b/platform/core/src/resana_core/web/core.py
+@@ -72,6 +72,14 @@
+             and oauth.redirect_allowed(client, uri)
+         ):
+             self.allow_form_target(uri)
++            # A registered client can suggest a language for this round trip.
++            # The sign-in forms carry the validated authorization request in
++            # 'next'. A suggestion never writes the person's Core preference.
++            query = self.request.query_params
++            locale = pick(
++                query.get("lang"), query.get("ui_locales"), params.get("ui_locales"), self.t.locale
++            )
++            self.t = Translator(locale)
+ 
+     async def rollback(self, *rows: object) -> None:
+         await self.session.rollback()
+@@ -141,6 +149,14 @@
+ def lang_url(request: Request, lang: str) -> str:
+     params = dict(request.query_params)
+     params["lang"] = lang
++    target = params.get("next", "")
++    if target.startswith(f"{AUTHORIZE_PATH}?"):
++        # Subsequent forms post the inner URL. Keep the user's own selection
++        # there as well, preserving the client's other parameters and values.
++        nested = parse_qsl(urlsplit(target).query, keep_blank_values=True)
++        if any(k == "ui_locales" for k, _ in nested):
++            changed = [(k, lang if k == "ui_locales" else value) for k, value in nested]
++            params["next"] = f"{AUTHORIZE_PATH}?{urlencode(changed)}"
+     return f"{request.url.path}?{urlencode(params)}"
+ 
+ 
+diff --git a/platform/core/tests/unit/test_client_language.py b/platform/core/tests/unit/test_client_language.py
+new file mode 100644
+--- /dev/null
++++ b/platform/core/tests/unit/test_client_language.py
+@@ -0,0 +1,50 @@
++from types import SimpleNamespace
++from typing import Any
++from unittest.mock import AsyncMock, Mock
++from urllib.parse import parse_qs, urlencode, urlsplit
++
++import pytest
++from fastapi import Request
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from resana_core.i18n import Translator
++from resana_core.runtime import Runtime
++from resana_core.web.core import Visitor, lang_url
++
++
++@pytest.mark.anyio
++@pytest.mark.parametrize(
++    ("client_locale", "chosen", "expected"),
++    [("fa", "", "fa"), ("fa", "en", "en"), ("en", "fa", "fa")],
++)
++async def test_registered_product_language_follows_signin_and_signup(
++    client_locale: str, chosen: str, expected: str
++) -> None:
++    redirect_uri = "https://referrals.example.test/auth/callback"
++    client = SimpleNamespace(disabled_at=None, redirect_uris=[redirect_uri])
++    session = AsyncMock(spec=AsyncSession)
++    session.get.return_value = client
++    next_url = "/oauth/authorize?" + urlencode(
++        {"client_id": "moaref", "redirect_uri": redirect_uri, "ui_locales": client_locale}
++    )
++    params = {"next": next_url, "lang": chosen}
++    for route in ("/signin", "/signup"):
++        scope: dict[str, Any] = {
++            "type": "http",
++            "method": "GET",
++            "headers": [],
++            "path": route,
++            "query_string": urlencode(params).encode(),
++        }
++        request = Request(scope)
++        view = Visitor(
++            request, Mock(spec=Runtime), session, Translator("en"), "", False, None, None
++        )
++        await view.allow_return_to_client(next_url)
++        assert view.t.locale == expected
++        changed = "en" if expected == "fa" else "fa"
++        switch = parse_qs(urlsplit(lang_url(request, changed)).query)
++        nested = parse_qs(urlsplit(switch["next"][0]).query)
++        assert nested["ui_locales"] == [changed]
++        assert nested["redirect_uri"] == [redirect_uri]
++        assert nested["client_id"] == ["moaref"]
