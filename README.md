@@ -1,14 +1,24 @@
-<p align="center"><img src="apps/web/public/reference/mark.svg" alt="Moaref" width="80" height="80"></p>
+<p align="center"><img src="apps/web/public/reference/mark.svg" alt="Moaref" width="64" height="64"></p>
 
 <h1 align="center">Moaref</h1>
 
-<p align="center"><strong>Give employees a clear way to refer someone and follow the outcome.</strong></p>
+<p align="center"><strong>Give every referral a visible next step</strong></p>
+
+Moaref connects the employee who knows a great candidate with the team that needs to hire. Explain reward terms up front, share a personal referral link and follow progress from introduction to the reward decision.
 
 <p align="center">
-<a href="docs/guide/en/features.md"><img src="docs/guide/badges/features.svg" alt="11 feature guides" height="28"></a>
-<a href="docs/guide/en/interfaces.md"><img src="docs/guide/badges/interfaces.svg" alt="177 API operations" height="28"></a>
-<a href="docs/guide/en/agents.md"><img src="docs/guide/badges/agents.svg" alt="2 guided workflows" height="28"></a>
-<a href="docs/guide/en/deployment.md"><img src="docs/guide/badges/kubernetes.svg" alt="4 Kubernetes workloads" height="28"></a>
+<a href="docs/guide/en/features.md"><img src="docs/guide/badges/features.svg" alt="11 Guides" height="28"></a>
+<a href="docs/guide/en/interfaces.md#http-operations"><img src="docs/guide/badges/interfaces.svg" alt="177 API" height="28"></a>
+<a href="docs/guide/en/agents.md#registered-workflows"><img src="docs/guide/badges/agents.svg" alt="2 Workflows" height="28"></a>
+<a href="docs/guide/en/interfaces.md#mcp-tools"><img src="docs/guide/badges/tools.svg" alt="58 MCP tools" height="28"></a>
+<a href="docs/guide/en/deployment.md#deploy-kubernetes"><img src="docs/guide/badges/kubernetes.svg" alt="4 Workloads" height="28"></a>
+</p>
+
+<p align="center">
+<a href="DEVELOPMENT.md"><img src="docs/guide/badges/python.svg" alt="Python" height="28"></a>
+<a href="docs/guide/en/interfaces.md"><img src="docs/guide/badges/fastapi.svg" alt="FastAPI" height="28"></a>
+<a href="docs/architecture/system.json"><img src="docs/guide/badges/postgres.svg" alt="PostgreSQL" height="28"></a>
+<a href="docs/guide/en/index.md"><img src="docs/guide/badges/web.svg" alt="Next.js" height="28"></a>
 </p>
 
 <p align="center">
@@ -24,15 +34,23 @@
 </a>
 </p>
 
-Employee referrals — programmes, share links, referral tracking, rewards and payroll export.
+**1** [Publish and accept terms](docs/guide/en/features.md#topic-program-terms) · **2** [Create a personal referral link](docs/guide/en/features.md#topic-share-link) · **3** [Track hiring progress](docs/guide/en/features.md#topic-referral-pipeline)
 
-[View a static illustration](docs/images/journey.png) · [Open the animated workflow](docs/images/journey.gif)
+### Inside Moaref
+
+Give employees a clear way to refer someone and follow the outcome. Employee referrals — programmes, share links, referral tracking, rewards and payroll export.
+
+[![Moaref home in dark mode](docs/images/resana-dark.png)](docs/guide/en/index.md)
 
 ## Start with a real task
 
 ### Trace a referral from its first click to a reward
 
 Open referrals for one role. Set eligibility and the reward milestone, then preview the invitation an employee will share. Follow the first referral from receipt through review to a recorded reward decision.
+
+![Moaref workspace in English](docs/images/workspace.png)
+
+### Follow the workflow
 
 <p align="center"><img src="docs/guide/figures/guide-program-terms.svg" alt="Publish and accept terms" width="624"></p>
 
@@ -42,12 +60,15 @@ Open referrals for one role. Set eligibility and the reward milestone, then prev
 | 2 | [Create a personal referral link](docs/guide/en/features.md#topic-share-link) | Check the attribution on the personal link. Creating a link alone earns no reward. |
 | 3 | [Track hiring progress](docs/guide/en/features.md#topic-referral-pipeline) | Match the hiring decision to the referral and clear review flags before payment. |
 
-![Moaref workspace in English](docs/images/workspace.png)
-
 > [!TIP]
 > **The source and reward rule match the program.** Open the program terms that applied on the referral date. Match the originating link and applicant before recording a reward. If two people claim the same referral, check the attribution history.
 
 ## AI agents and human review
+
+<p>
+<a href="docs/guide/en/agents.md"><img src="docs/guide/badges/copilot.svg" alt="AI assistant" height="28"></a>
+<a href="docs/guide/en/agents.md#access-and-effects"><img src="docs/guide/badges/permissions.svg" alt="Permissions" height="28"></a>
+</p>
 
 Open Copilot in the relevant account. Try this request against a record you can inspect.
 
@@ -117,6 +138,10 @@ Use the [interface inventory](docs/guide/en/interfaces.md) to identify the opera
 
 ## Install with Docker
 
+<p>
+<a href="docs/guide/en/deployment.md#deploy-docker"><img src="docs/guide/badges/docker.svg" alt="Docker Compose" height="28"></a>
+</p>
+
 Run these commands in a checkout of this repository with Docker, Compose v2 and Make available. Use separate test identities for a referrer and reviewer. Open the share link as a guest and check its organization. Leave payroll delivery disconnected during local rehearsal.
 
 ```bash
@@ -134,6 +159,10 @@ docker compose logs --tail=60 web api share worker
 [Deployment guide](docs/guide/en/deployment.md) · [First workflow](docs/guide/en/features.md) · [Developer setup](DEVELOPMENT.md)
 
 ## Kubernetes and Helm
+
+<p>
+<a href="docs/guide/en/deployment.md#deploy-kubernetes"><img src="docs/guide/badges/helm.svg" alt="Helm" height="28"></a>
+</p>
 
 <p align="center"><img src="docs/guide/figures/kubernetes.svg" alt="Moaref Helm chart and 4 workloads" width="624"></p>
 
@@ -169,6 +198,10 @@ Check the public share endpoint separately from the internal API. A referral may
 
 ## Ansible release checks
 
+<p>
+<a href="docs/guide/en/deployment.md#deploy-ansible"><img src="docs/guide/badges/ansible.svg" alt="Ansible" height="28"></a>
+</p>
+
 Use [the release playbook](deploy/ansible/release.yml) from the product checkout. The initial check leaves the cluster unchanged. Prepare an absolute, private values file for your target environment.
 
 ```bash
@@ -183,6 +216,13 @@ ansible-playbook -i localhost, deploy/ansible/release.yml --check
 [Review values, rollout and recovery](docs/guide/en/deployment.md) before enabling an install. Choose a single owner for a release. Check the existing state before switching tools.
 
 ## OpenTofu, Terraform and GitOps
+
+<p>
+<a href="docs/guide/en/deployment.md#deploy-infrastructure"><img src="docs/guide/badges/tofu.svg" alt="OpenTofu" height="28"></a>
+<a href="deploy/cloud/preview/main.tf"><img src="docs/guide/badges/terraform.svg" alt="Terraform" height="28"></a>
+<a href="docs/guide/en/deployment.md#deploy-vagrant"><img src="docs/guide/badges/vagrant.svg" alt="Vagrant" height="28"></a>
+<a href="docs/guide/en/deployment.md#deploy-flux"><img src="docs/guide/badges/flux.svg" alt="Flux GitOps" height="28"></a>
+</p>
 
 <p align="center"><img src="docs/guide/figures/infrastructure.svg" alt="OpenTofu, Helm and Terraform" width="624"></p>
 
@@ -204,13 +244,16 @@ The sample chart renders **51 Kubernetes objects** without test hooks. Open the 
 
 ### Verify a release from GitHub and GHCR
 
+<p>
+<a href="docs/releases.md"><img src="docs/guide/badges/ghcr.svg" alt="GHCR" height="28"></a>
+<a href=".github/workflows/release.yml"><img src="docs/guide/badges/signatures.svg" alt="Signatures" height="28"></a>
+</p>
+
 Before rolling out Moaref, match the signed container images to the Helm chart and Git commit. The [release guide](docs/releases.md) lists the image paths, checksums and verification commands.
 
 [Follow the release, VM and GitOps instructions](docs/guide/en/deployment.md) · [Explore the interactive guide](docs/explore.html#infrastructure)
 
 ## Explore the guides
-
-[![Moaref home in dark mode](docs/images/resana-dark.png)](docs/guide/en/index.md)
 
 [![Moaref interactive manual in dark mode](docs/images/manual-dark.png)](docs/explore.html)
 
