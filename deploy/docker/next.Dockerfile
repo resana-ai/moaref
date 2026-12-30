@@ -10,7 +10,7 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
     if [ -s /run/secrets/ca_bundle ]; then \
       export SSL_CERT_FILE=/run/secrets/ca_bundle NODE_EXTRA_CA_CERTS=/run/secrets/ca_bundle; \
     fi; \
-    apk add --no-cache libc6-compat && npm install --global pnpm@12.14.0
+    apk add --no-cache 'gcompat=~1.1.0' && npm install --global pnpm@12.14.0
 WORKDIR /repo
 
 FROM base AS deps
