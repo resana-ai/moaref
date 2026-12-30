@@ -71,6 +71,14 @@ export async function signIn(page: Page, who: Person, returnTo = "/dashboard") {
 export async function expectAccessible(page: Page) {
   // the title is streamed with the page's metadata and can land after the content
   await expect(page).toHaveTitle(/\S/);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const entering = document.getAnimations().filter((animation) => {
+      const duration = animation.effect?.getComputedTiming().endTime;
+      return animation.playState === "running" && typeof duration === "number" && duration <= 1000;
+    });
+    await Promise.allSettled(entering.map((animation) => animation.finished));
+  });
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 }
