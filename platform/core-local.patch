@@ -500,3 +500,203 @@ diff --git a/platform/core/README.md b/platform/core/README.md
  ```
  
  | Field | Meaning |
+diff --git a/platform/core/src/resana_core/agents/policy.py b/platform/core/src/resana_core/agents/policy.py
+--- a/platform/core/src/resana_core/agents/policy.py
++++ b/platform/core/src/resana_core/agents/policy.py
+@@ -20,12 +20,13 @@
+ from datetime import UTC, datetime, timedelta
+ from typing import Any, Literal
+ 
+-from sqlalchemy import func, or_, select, update
++from sqlalchemy import case, cast, func, or_, select, update
++from sqlalchemy.dialects.postgresql import JSONB
+ from sqlalchemy.ext.asyncio import AsyncSession
+ 
+ from resana_core.ai.config import AiLayerSettings
+ from resana_core.kit.ids import new_id
+-from resana_core.models import AutonomyProfile, LedgerEntry, Membership, PolicyGrant, User
++from resana_core.models import Approval, AutonomyProfile, LedgerEntry, Membership, PolicyGrant, User
+ 
+ TOOL_CLASSES = ("read", "write", "outward", "critical")
+ AUTONOMY_MODES = ("observe", "suggest", "act_with_approval", "autonomous_within_limits")
+@@ -179,23 +180,50 @@
+ 
+ 
+ async def consume_grant(
+-    session: AsyncSession, *, org_id: str, user_id: str, agent: str, action: str
++    session: AsyncSession,
++    *,
++    org_id: str,
++    user_id: str,
++    agent: str,
++    action: str,
++    arguments: dict[str, Any] | None = None,
++    run_id: str | None = None,
+ ) -> str | None:
+-    """Use up one grant an approval left for exactly this action; returns its approval id."""
++    """Lock and spend only the approval for this call, including any human edits."""
+     now = datetime.now(UTC)
++    approved = case(
++        (
++            (func.jsonb_typeof(Approval.edited_payload) == "object")
++            & (Approval.edited_payload != {}),
++            Approval.edited_payload,
++        ),
++        else_=Approval.payload,
++    )
++    # Optional null object fields are equivalent to omitted ones. A product may first
++    # present the unmasked call and then its separate, approved, masked card.
++    same_content = (
++        approved == {}
++        if arguments is None
++        else func.jsonb_strip_nulls(approved) == func.jsonb_strip_nulls(cast(arguments, JSONB))
++    )
+     grant = await session.scalar(
+         select(PolicyGrant)
++        .join(Approval, Approval.id == PolicyGrant.approval_id)
+         .where(
++            Approval.org_id == org_id,
++            Approval.status == "approved",
++            same_content,
+             PolicyGrant.org_id == org_id,
+             PolicyGrant.action == action,
++            or_(PolicyGrant.run_id.is_(None), PolicyGrant.run_id == run_id),
+             or_(PolicyGrant.agent == agent, PolicyGrant.agent == "*"),
+             PolicyGrant.subject.in_([user_id, ""]),
+             PolicyGrant.remaining > 0,
+             PolicyGrant.expires_at > now,
+         )
+-        .order_by(PolicyGrant.created_at)
++        .order_by(PolicyGrant.created_at, PolicyGrant.id)
+         .limit(1)
+-        .with_for_update(skip_locked=True)
++        .with_for_update(of=PolicyGrant, skip_locked=True)
+     )
+     if grant is None:
+         return None
+@@ -217,6 +245,8 @@
+     default_autonomy: str | None = None,
+     ceiling: str | None = None,
+     use_grants: bool = True,
++    arguments: dict[str, Any] | None = None,
++    run_id: str | None = None,
+ ) -> Decision:
+     """``ceiling`` is the autonomy a run was started with; it can only make the profile stricter."""
+     user_id = subject_user(subject)
+@@ -238,7 +268,13 @@
+     decision = decide(tool_class, mode, caps=caps, used_today=used)
+     if decision.decision == "approval" and use_grants:
+         granted = await consume_grant(
+-            session, org_id=org_id, user_id=user_id, agent=agent, action=action
++            session,
++            org_id=org_id,
++            user_id=user_id,
++            agent=agent,
++            action=action,
++            arguments=arguments,
++            run_id=run_id,
+         )
+         if granted:
+             return Decision(
+diff --git a/platform/core/src/resana_core/api/v1_agents.py b/platform/core/src/resana_core/api/v1_agents.py
+--- a/platform/core/src/resana_core/api/v1_agents.py
++++ b/platform/core/src/resana_core/api/v1_agents.py
+@@ -87,6 +87,8 @@
+ 
+     agent: str
+     subject: str | None = None
++    arguments: dict[str, Any] | None = None
++    run_id: str | None = None
+     on_behalf_of: str | None = None
+     action: str | None = None
+     product: str | None = None
+@@ -440,6 +442,8 @@
+         rt.settings,
+         org_id=org_id,
+         subject=body.subject or body.on_behalf_of,
++        arguments=body.arguments,
++        run_id=body.run_id,
+         agent=body.agent,
+         action=f"{product}.{tool}",
+         tool_class=tool_class_for(registry, product, tool, body.tool_class or body.action_class),
+diff --git a/platform/core/tests/unit/test_approval_arguments.py b/platform/core/tests/unit/test_approval_arguments.py
+new file mode 100644
+--- /dev/null
++++ b/platform/core/tests/unit/test_approval_arguments.py
+@@ -0,0 +1,50 @@
++"""A missing or different call must leave a person's one-shot approval available."""
++
++from types import SimpleNamespace
++from typing import Any
++from unittest.mock import AsyncMock
++
++import pytest
++
++
++@pytest.mark.anyio
++@pytest.mark.parametrize("arguments", [None, {}, {"reviewer": "member", "reason": None}])
++async def test_check_forwards_call_to_grant_lookup(
++    arguments: dict[str, Any] | None, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    from resana_core.agents import policy
++    from resana_core.api.v1_agents import PolicyIn
++
++    body = PolicyIn(agent="assistant", run_id="run_1", arguments=arguments)
++    consume = AsyncMock(return_value=None)
++    monkeypatch.setattr(policy, "consume_grant", consume)
++    monkeypatch.setattr(policy, "person_active", AsyncMock(return_value=True))
++    monkeypatch.setattr(policy, "profile_for", AsyncMock(return_value=None))
++    monkeypatch.setattr(policy, "used_today", AsyncMock(return_value=0))
++    settings: Any = SimpleNamespace(
++        agents_default_autonomy="suggest",
++        agents_default_write_per_day=3,
++        agents_default_outward_per_day=0,
++    )
++    session = AsyncMock()
++    decision = await policy.check(
++        session,
++        settings,
++        org_id="org_1",
++        subject="usr_1",
++        agent=body.agent,
++        action="moaref.assign_reviewer",
++        tool_class="write",
++        run_id=body.run_id,
++        arguments=body.arguments,
++    )
++    assert decision.decision == "approval"
++    consume.assert_awaited_once_with(
++        session,
++        org_id="org_1",
++        user_id="usr_1",
++        agent="assistant",
++        action="moaref.assign_reviewer",
++        run_id="run_1",
++        arguments=arguments,
++    )
+diff --git a/platform/core/tests/integration/test_agents_api.py b/platform/core/tests/integration/test_agents_api.py
+--- a/platform/core/tests/integration/test_agents_api.py
++++ b/platform/core/tests/integration/test_agents_api.py
+@@ -120,11 +120,20 @@
+     assert event["has_note"] is True
+     assert "note" not in event
+ 
++    # Neither an omitted payload nor a different referral consumes this approval.
++    approved = {"referral_id": "ref_1", "title": "Cashier", "job_id": "job_9"}
++    for extra in ({}, {"arguments": {**approved, "referral_id": "ref_2"}}):
++        mismatch = await core.http.post(
++            f"{V1}/policies/check", json={**check, **extra}, headers=moaref
++        )
++        assert mismatch.json()["decision"] == "approval"
++        assert "approval_id" not in mismatch.json()
+     # Moaref re-checks before acting: allowed exactly once
+-    again = await core.http.post(f"{V1}/policies/check", json=check, headers=moaref)
++    exact = {**check, "arguments": {**approved, "optional": None}}
++    again = await core.http.post(f"{V1}/policies/check", json=exact, headers=moaref)
+     assert again.json()["decision"] == "allow"
+     assert again.json()["approval_id"] == approval_id
+-    third = await core.http.post(f"{V1}/policies/check", json=check, headers=moaref)
++    third = await core.http.post(f"{V1}/policies/check", json=exact, headers=moaref)
+     assert third.json()["decision"] == "approval"
+ 
+     # Moaref reads what was approved (the event carried no payload) and reports the outcome

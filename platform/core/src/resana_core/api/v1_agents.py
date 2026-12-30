@@ -87,6 +87,8 @@ class PolicyIn(BaseModel):
 
     agent: str
     subject: str | None = None
+    arguments: dict[str, Any] | None = None
+    run_id: str | None = None
     on_behalf_of: str | None = None
     action: str | None = None
     product: str | None = None
@@ -440,6 +442,8 @@ async def check_policy(
         rt.settings,
         org_id=org_id,
         subject=body.subject or body.on_behalf_of,
+        arguments=body.arguments,
+        run_id=body.run_id,
         agent=body.agent,
         action=f"{product}.{tool}",
         tool_class=tool_class_for(registry, product, tool, body.tool_class or body.action_class),

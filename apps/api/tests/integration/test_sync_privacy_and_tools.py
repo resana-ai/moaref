@@ -579,12 +579,14 @@ async def test_name_search_forgives_arabic_letters_zwnj_and_digits(
 ) -> None:
     _, job = await _setup(app, client, as_user)
     code = await _link_code(client, as_user, job["id"])
-    await apply_via_link(client, as_user, code, name="سینا محمدی‌نیا ۲")
+    await apply_via_link(client, as_user, code, name="سینا محمدی‌نیا ۲۴")
     as_user("usr_admin")
-    for query in ("محمدی‌نیا", "محمدي‌نيا", "سينا", "٢", "۲"):
+    for query in ("محمدی‌نیا", "محمدي‌نيا", "سينا", "٢٤", "۲۴", "24"):
         found = (await client.get("/v1/referrals", params={"q": query})).json()["items"]
         assert len(found) == 1, query
-    assert (await client.get("/v1/referrals", params={"q": "ندا"})).json()["items"] == []
+    # Single-character tokens are never indexed. An empty predicate must not list everybody.
+    for query in ("ندا", "٢", "۲", "2", "۲۵"):
+        assert (await client.get("/v1/referrals", params={"q": query})).json()["items"] == []
     members = (await client.get("/v1/members", params={"q": "كريمي"})).json()["items"]
     assert [m["name"] for m in members] == ["رضا کریمی"]
 

@@ -23,6 +23,7 @@ from sqlalchemy import select
 
 from moaref_api.db import system_session, tenant_session
 from moaref_api.mcp import Authority
+from moaref_api.mcp.catalog import ACTIONS
 from moaref_api.mcp.tools import CATALOG
 from moaref_api.models.member import Member
 from moaref_api.models.ops import Activity
@@ -153,11 +154,12 @@ async def _activity(app: FastAPI, people: Any, action: str) -> list[Activity]:
 async def test_every_tool_is_declared_with_its_class_scope_and_answer(
     client: AsyncClient, as_user: AsUser
 ) -> None:
-    """The 22 tools: the five the product started with and the ones HR and employees asked for."""
+    """The manifest covers both named tools and the actions generated from product pages."""
     as_user("usr_admin", scopes=frozenset({"moaref.referrals:read"}))
     tools = {tool["name"]: tool for tool in (await rpc(client, "tools/list"))["tools"]}
     assert set(tools) == set(CATALOG)
-    assert len(CATALOG) == 22
+    assert len(CATALOG) == 58
+    assert set(ACTIONS) <= set(CATALOG)
     assert {
         "list_referable_jobs",
         "refer_candidate",
@@ -166,7 +168,15 @@ async def test_every_tool_is_declared_with_its_class_scope_and_answer(
         "list_referrals",
     } <= set(CATALOG)
     outward = {name for name, (authority, _) in CATALOG.items() if authority is Authority.OUTWARD}
-    assert outward == {"refer_candidate", "announce_campaign", "share_job"}
+    assert outward == {
+        "refer_candidate",
+        "announce_campaign",
+        "share_job",
+        "change_jobs_status",
+        "end_campaign",
+        "change_referral_status",
+        "resend_referral",
+    }
     writes = {name for name, (authority, _) in CATALOG.items() if authority is Authority.WRITE}
     assert writes == {
         "get_share_link",
@@ -174,6 +184,14 @@ async def test_every_tool_is_declared_with_its_class_scope_and_answer(
         "add_referral_note",
         "assign_reviewer",
         "create_campaign",
+        "add_suggested_jobs",
+        "create_job",
+        "update_job",
+        "update_campaign",
+        "set_my_relationship",
+        "set_my_preferences",
+        "undo_referral_status",
+        "set_monthly_hires",
     }
     assert Authority.CRITICAL not in {authority for authority, _ in CATALOG.values()}
     for name, (authority, scope) in CATALOG.items():
@@ -182,9 +200,12 @@ async def test_every_tool_is_declared_with_its_class_scope_and_answer(
         assert tool["annotations"]["readOnlyHint"] is (authority is Authority.READ), name
         assert tool["outputSchema"]["type"] == "object", name
         assert tool["title"], name
-    # a tool that changes something may be held for a person: its answer always has a status
-    for name in writes | outward:
+    # Handwritten actions declare status. Page actions return an object whose actual
+    # status is checked when each registered route is exercised in test_every_tool.
+    for name in (writes | outward) - set(ACTIONS):
         assert "status" in tools[name]["outputSchema"]["required"], name
+    for name in (writes | outward) & set(ACTIONS):
+        assert tools[name]["outputSchema"]["type"] == "object", name
     # without the companion's input the contract is strict: the candidate's phone and the
     # relationship are required
     assert set(tools["refer_candidate"]["inputSchema"]["required"]) == {
@@ -273,7 +294,7 @@ async def test_hr_reads_reports_rewards_and_sync_and_keeps_notes(
     [row] = waiting_pay["items"]
     assert row["reward_id"] == reward["id"]
     assert row["status"] == "pending_probation"
-    assert row["amount"] == {"amount": REWARD, "currency": "IRR"}
+    assert row["amount"] == {"amount": REWARD, "currency": "IRR", "in_words": "۱۵ میلیون تومان"}
     assert row["job_title"] == "برنامه‌نویس اندروید"
     assert row["employment_confirmed"] is False
     assert row["on_hold"] is True
@@ -510,7 +531,9 @@ async def test_hr_plans_a_campaign_and_a_person_lets_it_reach_the_members(
     assert {c["campaign_id"] for c in listed["items"]} == both
     report = await agent.ok("get_referral_report", name="campaigns")
     stats = {i["campaign"]["campaign_id"]: i["stats"] for i in report["items"]}
-    assert set(stats) == both
+    assert extra["campaign"]["status"] == "scheduled"
+    # A future campaign is listed, but it has no measurement window yet.
+    assert set(stats) == {campaign["campaign_id"]}
     assert stats[campaign["campaign_id"]]["referrals"] == 0
 
     # an agent reaches the members only with the person's approval, counted in the daily limit

@@ -120,11 +120,20 @@ async def test_policy_check_approval_and_one_shot_grant(core: Core) -> None:
     assert event["has_note"] is True
     assert "note" not in event
 
+    # Neither an omitted payload nor a different referral consumes this approval.
+    approved = {"referral_id": "ref_1", "title": "Cashier", "job_id": "job_9"}
+    for extra in ({}, {"arguments": {**approved, "referral_id": "ref_2"}}):
+        mismatch = await core.http.post(
+            f"{V1}/policies/check", json={**check, **extra}, headers=moaref
+        )
+        assert mismatch.json()["decision"] == "approval"
+        assert "approval_id" not in mismatch.json()
     # Moaref re-checks before acting: allowed exactly once
-    again = await core.http.post(f"{V1}/policies/check", json=check, headers=moaref)
+    exact = {**check, "arguments": {**approved, "optional": None}}
+    again = await core.http.post(f"{V1}/policies/check", json=exact, headers=moaref)
     assert again.json()["decision"] == "allow"
     assert again.json()["approval_id"] == approval_id
-    third = await core.http.post(f"{V1}/policies/check", json=check, headers=moaref)
+    third = await core.http.post(f"{V1}/policies/check", json=exact, headers=moaref)
     assert third.json()["decision"] == "approval"
 
     # Moaref reads what was approved (the event carried no payload) and reports the outcome

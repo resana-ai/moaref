@@ -268,8 +268,13 @@ async def test_every_tool_reaches_its_route_with_valid_values(
                 said = str(result["content"][0]["text"])
                 if refused({"error": said}) or "Error executing" in said:
                     failed[label] = said[:400]
-            elif not tool["annotations"]["readOnlyHint"] and (wrong := await repeats(ask, result)):
-                failed[label] = wrong
+            elif not tool["annotations"]["readOnlyHint"]:
+                if name in ACTIONS:
+                    answer = result["structuredContent"]
+                    assert answer["status"] == "done", label
+                    assert answer["action"] == name, label
+                if wrong := await repeats(ask, result):
+                    failed[label] = wrong
     assert failed == {}
     assert set(NOT_CALLED) <= {t["name"] for t in tools}
 

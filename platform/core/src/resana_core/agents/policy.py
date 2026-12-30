@@ -20,12 +20,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import case, cast, func, or_, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from resana_core.ai.config import AiLayerSettings
 from resana_core.kit.ids import new_id
-from resana_core.models import AutonomyProfile, LedgerEntry, Membership, PolicyGrant, User
+from resana_core.models import Approval, AutonomyProfile, LedgerEntry, Membership, PolicyGrant, User
 
 TOOL_CLASSES = ("read", "write", "outward", "critical")
 AUTONOMY_MODES = ("observe", "suggest", "act_with_approval", "autonomous_within_limits")
@@ -179,23 +180,50 @@ async def used_today(
 
 
 async def consume_grant(
-    session: AsyncSession, *, org_id: str, user_id: str, agent: str, action: str
+    session: AsyncSession,
+    *,
+    org_id: str,
+    user_id: str,
+    agent: str,
+    action: str,
+    arguments: dict[str, Any] | None = None,
+    run_id: str | None = None,
 ) -> str | None:
-    """Use up one grant an approval left for exactly this action; returns its approval id."""
+    """Lock and spend only the approval for this call, including any human edits."""
     now = datetime.now(UTC)
+    approved = case(
+        (
+            (func.jsonb_typeof(Approval.edited_payload) == "object")
+            & (Approval.edited_payload != {}),
+            Approval.edited_payload,
+        ),
+        else_=Approval.payload,
+    )
+    # Optional null object fields are equivalent to omitted ones. A product may first
+    # present the unmasked call and then its separate, approved, masked card.
+    same_content = (
+        approved == {}
+        if arguments is None
+        else func.jsonb_strip_nulls(approved) == func.jsonb_strip_nulls(cast(arguments, JSONB))
+    )
     grant = await session.scalar(
         select(PolicyGrant)
+        .join(Approval, Approval.id == PolicyGrant.approval_id)
         .where(
+            Approval.org_id == org_id,
+            Approval.status == "approved",
+            same_content,
             PolicyGrant.org_id == org_id,
             PolicyGrant.action == action,
+            or_(PolicyGrant.run_id.is_(None), PolicyGrant.run_id == run_id),
             or_(PolicyGrant.agent == agent, PolicyGrant.agent == "*"),
             PolicyGrant.subject.in_([user_id, ""]),
             PolicyGrant.remaining > 0,
             PolicyGrant.expires_at > now,
         )
-        .order_by(PolicyGrant.created_at)
+        .order_by(PolicyGrant.created_at, PolicyGrant.id)
         .limit(1)
-        .with_for_update(skip_locked=True)
+        .with_for_update(of=PolicyGrant, skip_locked=True)
     )
     if grant is None:
         return None
@@ -217,6 +245,8 @@ async def check(
     default_autonomy: str | None = None,
     ceiling: str | None = None,
     use_grants: bool = True,
+    arguments: dict[str, Any] | None = None,
+    run_id: str | None = None,
 ) -> Decision:
     """``ceiling`` is the autonomy a run was started with; it can only make the profile stricter."""
     user_id = subject_user(subject)
@@ -238,7 +268,13 @@ async def check(
     decision = decide(tool_class, mode, caps=caps, used_today=used)
     if decision.decision == "approval" and use_grants:
         granted = await consume_grant(
-            session, org_id=org_id, user_id=user_id, agent=agent, action=action
+            session,
+            org_id=org_id,
+            user_id=user_id,
+            agent=agent,
+            action=action,
+            arguments=arguments,
+            run_id=run_id,
         )
         if granted:
             return Decision(

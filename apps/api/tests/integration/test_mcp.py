@@ -152,7 +152,7 @@ async def test_tools_declare_their_class_scope_and_answer(
         "relationship",
     }
     listed = await mcp_call(client, "list_referrals", {})
-    assert listed["structuredContent"] == {"items": [], "next_cursor": None}
+    assert listed["structuredContent"] == {"items": [], "next_cursor": None, "total": 0}
 
 
 async def test_every_tool_checks_scope_relation_and_organisation(
