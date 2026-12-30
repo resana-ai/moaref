@@ -100,10 +100,10 @@ async function Detail({ id }: { id: string }) {
           </>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
           <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3">
+            <CardHeader className="items-start justify-between gap-3 sm:flex-row">
               <div>
                 <CardTitle>{rules("title")}</CardTitle>
                 <CardDescription>{rules("hint")}</CardDescription>
@@ -125,7 +125,7 @@ async function Detail({ id }: { id: string }) {
               </FormDialog>
             </CardHeader>
             <CardContent className="px-0 sm:px-0">
-              <Table>
+              <Table aria-label={rules("title")}>
                 <THead>
                   <TR>
                     <TH>{rules("scope")}</TH>
@@ -140,8 +140,10 @@ async function Detail({ id }: { id: string }) {
                 <TBody>
                   {ruleList.map((rule) => (
                     <TR key={rule.id}>
-                      <TD>
-                        <span className="font-medium">{rules(`scopes.${rule.scope}`)}</span>
+                      <TD mobileLabel={rules("scope")}>
+                        {rule.scope !== "default" || rule.id !== p.default_rule_id ? (
+                          <span className="font-medium">{rules(`scopes.${rule.scope}`)}</span>
+                        ) : null}
                         {rule.department ? <span className="block text-xs text-muted">{rule.department}</span> : null}
                         {rule.job_id ? (
                           <span className="block text-xs text-muted">{jobTitle.get(rule.job_id) ?? rule.job_id}</span>
@@ -152,15 +154,19 @@ async function Detail({ id }: { id: string }) {
                           </Badge>
                         ) : null}
                       </TD>
-                      <TD className="tabular font-medium">{f.money(rule.amount)}</TD>
-                      <TD>
+                      <TD mobileLabel={rules("amount")} className="tabular font-medium">
+                        {f.money(rule.amount)}
+                      </TD>
+                      <TD mobileLabel={rules("probation")}>
                         {rule.requires_probation
                           ? rules("days", { days: f.number(rule.default_probation_days) })
                           : rules("noProbation")}
                       </TD>
-                      <TD className="tabular">{f.number(rule.rewards ?? 0)}</TD>
-                      <TD>
-                        <div className="flex justify-end gap-1">
+                      <TD mobileLabel={rules("rewards")} className="tabular">
+                        {f.number(rule.rewards ?? 0)}
+                      </TD>
+                      <TD mobileLabel={common("actions")}>
+                        <div className="flex flex-wrap gap-1 sm:justify-end">
                           <FormDialog
                             trigger={common("edit")}
                             triggerVariant="ghost"
@@ -239,7 +245,7 @@ async function Detail({ id }: { id: string }) {
             </CardDescription>
           </CardHeader>
           <CardContent className="px-0 sm:px-0">
-            <Table>
+            <Table aria-label={t("acceptances")}>
               <THead>
                 <TR>
                   <TH>{t("member")}</TH>
@@ -250,20 +256,22 @@ async function Detail({ id }: { id: string }) {
               <TBody>
                 {acceptances.slice(0, 50).map((a) => (
                   <TR key={a.member_id}>
-                    <TD>
+                    <TD mobileLabel={t("member")}>
                       <AppLink href={`/members/${a.member_id}`} className="hover:underline">
                         {a.name}
                       </AppLink>
                       {a.department ? <span className="block text-xs text-muted">{a.department}</span> : null}
                     </TD>
-                    <TD>
+                    <TD mobileLabel={t("acceptedVersion")}>
                       {a.accepted_version ? (
                         <Badge tone={a.current ? "success" : "warning"}>{f.number(a.accepted_version)}</Badge>
                       ) : (
                         <Badge tone="neutral">{t("notAccepted")}</Badge>
                       )}
                     </TD>
-                    <TD className="text-muted">{f.date(a.accepted_at)}</TD>
+                    <TD mobileLabel={t("acceptedAt")} className="text-muted">
+                      {f.date(a.accepted_at)}
+                    </TD>
                   </TR>
                 ))}
               </TBody>

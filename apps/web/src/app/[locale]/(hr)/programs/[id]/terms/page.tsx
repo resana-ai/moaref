@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { TextareaField, TextField, Toggle } from "@/components/fields";
 import { Refine } from "@/components/refine";
+import { TermsEditor } from "@/components/terms-editor";
 import { Markdown } from "@/components/markdown";
 import { api } from "@/lib/api/client";
 import { optional, unwrap } from "@/lib/api/server";
@@ -52,8 +53,8 @@ async function Terms({ id }: { id: string }) {
         title={t("heading", { name: program.name })}
         description={t("description")}
       />
-      <div className="grid gap-6 xl:grid-cols-2">
-        <div className="flex flex-col gap-6">
+      <TermsEditor key={id} initialText={current?.body_md ?? t("template")} hasPublished={Boolean(current)}>
+        <div className="flex min-w-0 flex-col gap-6 [overflow-wrap:anywhere]">
           {current ? (
             <Card>
               <CardHeader>
@@ -144,7 +145,7 @@ async function Terms({ id }: { id: string }) {
             </ActionForm>
           </CardContent>
         </Card>
-      </div>
+      </TermsEditor>
     </>
   );
 }

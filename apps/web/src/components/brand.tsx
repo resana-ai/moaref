@@ -8,7 +8,7 @@ export async function Brand({ org, compact = false }: { org?: string | null; com
   return (
     <>
       <ProductIcon product={BRAND_ID} size={compact ? 30 : 36} />
-      <div className="hidden min-w-0 leading-tight min-[370px]:block">
+      <div className="sr-only min-w-0 leading-tight min-[408px]:not-sr-only">
         <p className="truncate text-sm font-bold sm:text-base">{t("name")}</p>
         {org ? <p className="hidden truncate text-xs text-muted sm:block">{org}</p> : null}
       </div>

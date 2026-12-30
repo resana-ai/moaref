@@ -68,14 +68,16 @@ async function Programs() {
     );
   }
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {items.map((p) => (
         <AppLink key={p.id} href={`/programs/${p.id}`}>
           <Card interactive className="h-full">
             <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-2">
-                {p.name}
-                <StatusBadge kind="program" value={p.status} />
+              <CardTitle>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{p.name}</span>
+                  <StatusBadge kind="program" value={p.status} />
+                </span>
               </CardTitle>
               <CardDescription>
                 {t("cardMeta", { days: f.number(p.ownership_days), version: f.number(p.terms_version) })}

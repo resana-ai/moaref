@@ -42,16 +42,16 @@ export function JobFields({
         />
       ) : null}
       <TextField name="title" label={t("title")} defaultValue={values.title} required minLength={2} maxLength={120} />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-4">
         <TextField name="department" label={t("department")} defaultValue={values.department ?? ""} optional />
         <TextField name="city" label={t("city")} defaultValue={values.city ?? ""} optional />
-        <SelectField
-          name="employment_type"
-          label={t("type")}
-          defaultValue={values.employment_type ?? "full_time"}
-          options={TYPES.map((v) => ({ value: v, label: t(`types.${v}`) }))}
-        />
       </div>
+      <SelectField
+        name="employment_type"
+        label={t("type")}
+        defaultValue={values.employment_type ?? "full_time"}
+        options={TYPES.map((v) => ({ value: v, label: t(`types.${v}`) }))}
+      />
       <TextareaField
         name="summary"
         label={t("summary")}
