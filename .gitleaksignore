@@ -1,3 +1,5 @@
 # Findings in history that are not secrets, by fingerprint (gitleaks reads this file).
 # an empty variable in .env.example; the match ran into the next line
 83e5c61d1824f4dba1b98a3ffc012aee7f9e4b3a:.env.example:generic-api-key:18
+# Verified SHA-256 of docs/guide/badges/fastapi.svg in the reviewed image manifest
+a8bb3414445f50152a6c2391a6a960e3048d175f:.github/readme-images.json:generic-api-key:7
