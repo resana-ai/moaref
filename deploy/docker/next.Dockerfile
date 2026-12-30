@@ -19,10 +19,11 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 COPY apps/${APP}/package.json apps/${APP}/
 COPY packages/ts-config/package.json packages/ts-config/
 COPY packages/ui/package.json packages/ui/
+# The copied manifests already select the app and its workspace dependencies.
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
     --mount=type=secret,id=ca_bundle,required=false \
     if [ -s /run/secrets/ca_bundle ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca_bundle; fi; \
-    pnpm install --frozen-lockfile --filter "${APP}..."
+    pnpm install --frozen-lockfile
 
 FROM deps AS build
 ARG APP=web
@@ -34,6 +35,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter "${APP}" build
 
 FROM ${MIRROR}/library/node:${NODE_VERSION}-alpine AS runtime
+# Refresh BusyBox and its matching applets without changing the Node runtime.
+RUN apk add --no-cache --upgrade 'busybox>=1.38.0-r12'
 ARG APP=web
 LABEL org.opencontainers.image.source="https://github.com/resana-ai/moaref" \
       org.opencontainers.image.vendor="Resana AI" \
