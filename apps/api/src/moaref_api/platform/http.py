@@ -704,10 +704,24 @@ class HttpPlatform:
         body = await self._call("GET", "/webhook-subscriptions", params={"org_id": org_id})
         return list(body.get("items", []))
 
+    async def _write_webhook(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
+        try:
+            body: dict[str, Any] = await self._call(method, path, **kwargs)
+        except UpstreamProblem as exc:
+            if exc.upstream_status == 422:
+                raise Problem(
+                    422,
+                    "validation-error",
+                    "Invalid input",
+                    detail="Check the webhook URL and select events published by Moaref.",
+                ) from exc
+            raise
+        return body
+
     async def create_webhook_subscription(
         self, *, org_id: str, url: str, events: list[str], description: str | None
     ) -> dict[str, Any]:
-        body: dict[str, Any] = await self._call(
+        return await self._write_webhook(
             "POST",
             "/webhook-subscriptions",
             json={
@@ -718,18 +732,16 @@ class HttpPlatform:
                 "description": description,
             },
         )
-        return body
 
     async def update_webhook_subscription(
         self, *, org_id: str, subscription_id: str, changes: dict[str, Any]
     ) -> dict[str, Any]:
-        body: dict[str, Any] = await self._call(
+        return await self._write_webhook(
             "PATCH",
             f"/webhook-subscriptions/{seg(subscription_id)}",
             params={"org_id": org_id},
             json=changes,
         )
-        return body
 
     async def delete_webhook_subscription(self, *, org_id: str, subscription_id: str) -> None:
         await self._call(

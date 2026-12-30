@@ -16,13 +16,18 @@ BASE = "https://core.invalid/platform/v1"
 
 
 @asynccontextmanager
-async def capture() -> AsyncIterator[tuple[HttpPlatform, list[bytes]]]:
+async def capture(*, webhook_status: int = 200) -> AsyncIterator[tuple[HttpPlatform, list[bytes]]]:
     paths: list[bytes] = []
 
     def respond(request: httpx.Request) -> httpx.Response:
         paths.append(request.url.raw_path.split(b"?")[0])
         if request.url.path == "/token":
             return httpx.Response(200, json={"access_token": "test", "expires_in": 300})
+        if "/webhook-subscriptions" in request.url.path and webhook_status != 200:
+            return httpx.Response(
+                webhook_status,
+                json={"code": "validation_error", "detail": "rejected endpoint details"},
+            )
         if request.url.raw_path.endswith(b"/gone"):
             return httpx.Response(404, json={"code": "not_found"})
         return httpx.Response(200, json={"url": "https://files.invalid/a", "version": 1})
@@ -130,3 +135,27 @@ async def test_prompt_namespace_and_upstream_missing_records() -> None:
             b"/platform/v1/approvals/gone",
             b"/platform/v1/files/gone",
         ]
+
+
+@pytest.mark.parametrize(("status", "expected"), [(422, 422), (503, 503)])
+@pytest.mark.parametrize("creating", [True, False])
+async def test_hook_write_preserves_the_kind_of_refusal(
+    status: int, expected: int, creating: bool
+) -> None:
+    async with capture(webhook_status=status) as (client, paths):
+        if creating:
+            write = client.create_webhook_subscription(
+                org_id=ORG,
+                url="https://example.org/hook",
+                events=["moaref.reward.paid"],
+                description=None,
+            )
+        else:
+            write = client.update_webhook_subscription(
+                org_id=ORG, subscription_id="whs_review", changes={"events": []}
+            )
+        with pytest.raises(Problem) as caught:
+            await write
+        assert caught.value.status == expected
+        assert "rejected endpoint details" not in str(caught.value.detail)
+        assert len(paths) == 2

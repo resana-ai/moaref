@@ -496,6 +496,10 @@ async def test_reports_hiring_stats_views_and_settings(
     assert hook["secret"]
     h_path = f"/v1/webhooks/{hook['id']}"
     assert (await client.get(h_path)).json()["secret"] is None
+    rejected = await client.patch(h_path, json={"events": ["moaref.unknown"]})
+    assert rejected.status_code == 422
+    assert rejected.json()["code"] == "validation-error"
+    assert (await client.get(h_path)).json()["events"] == ["moaref.reward.paid"]
     assert (await client.patch(h_path, json={"active": False})).json()["active"] is False
     assert (await client.post(f"{h_path}/test")).json()["status"] == "delivered"
     # the customer's endpoint got Core's signed test delivery
