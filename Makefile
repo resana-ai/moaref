@@ -20,10 +20,10 @@ down: ## stop the stack and drop its volumes
 	docker compose down --volumes --remove-orphans
 
 seed-demo: ## sign the demo people up in Resana Core and load fictional Persian data through the API
-	uv run python scripts/seed_demo.py
+	uv run --locked --package moaref-api python scripts/seed_demo.py
 
 token: ## print TOKEN= and ORG= for a seeded person (admin, approver, recruiter, reza, …): make token WHO=admin
-	@uv run python scripts/seed_demo.py --env $(or $(WHO),admin)
+	@uv run --locked --package moaref-api python scripts/seed_demo.py --env $(or $(WHO),admin)
 
 lint: ## lint and type-check everything
 	uv run ruff check . && uv run ruff format --check . && uv run mypy apps packages scripts
@@ -45,7 +45,8 @@ test-integration: ## API tests against a real PostgreSQL 18
 	uv run pytest -m integration
 
 e2e: ## end-to-end, accessibility and Lighthouse against the compose stack
-	docker compose up --build --detach --wait && uv run python scripts/seed_demo.py
+	docker compose up --build --detach --wait
+	$(MAKE) seed-demo
 	pnpm --filter web e2e --project=desktop-fa --project=mobile-fa --project=desktop-en
 
 openapi: ## export the OpenAPI document and regenerate the typed web client

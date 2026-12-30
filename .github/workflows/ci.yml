@@ -121,7 +121,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Start the whole product with demo data
-        run: docker compose up --build --detach --wait && uv run python scripts/seed_demo.py
+        run: docker compose up --build --detach --wait && make seed-demo
         env:
           # the fuzzer below sends thousands of requests as one organisation: with the rate limits
           # on, about half of them were answered 429 and never reached the API
