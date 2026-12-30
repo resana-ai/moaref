@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, onlyOnce, pickFilter, signIn } from "./helpers";
+import { expectAccessible, onlyOnce, pickFilter, reveal, signIn } from "./helpers";
 
 test.describe("HR panel", () => {
   test("referrals list, filters and a referral's detail", async ({ page }) => {
@@ -7,7 +7,9 @@ test.describe("HR panel", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const rows = page.locator("tbody tr");
     await expect(rows.first()).toBeVisible();
-    await pickFilter(page, page.getByRole("combobox").first(), "hired", /status=hired/);
+    const status = page.getByRole("combobox", { name: /همه‌ی وضعیت‌ها|All statuses/ });
+    await reveal(page.getByRole("button", { name: /^(فیلترها|Filters)$/ }), status);
+    await pickFilter(page, status, "hired", /status=hired/);
     await expect(rows).toHaveCount(3);
     await rows.first().getByRole("link").first().click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
