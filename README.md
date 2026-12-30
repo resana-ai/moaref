@@ -60,8 +60,24 @@ Open referrals for one role. Set eligibility and the reward milestone, then prev
 | 2 | [Create a personal referral link](docs/guide/en/features.md#topic-share-link) | Check the attribution on the personal link. Creating a link alone earns no reward. |
 | 3 | [Track hiring progress](docs/guide/en/features.md#topic-referral-pipeline) | Match the hiring decision to the referral and clear review flags before payment. |
 
+**[Compare four draft jobs and their referral rewards.](docs/guide/en/features.md)**
+
+![Compare four draft jobs and their referral rewards.](docs/images/workflow.png)
+
 > [!TIP]
 > **The source and reward rule match the program.** Open the program terms that applied on the referral date. Match the originating link and applicant before recording a reward. If two people claim the same referral, check the attribution history.
+
+**[Review the default reward and the rules for a department or job.](docs/guide/en/features.md)**
+
+![Review the default reward and the rules for a department or job.](docs/images/detail.png)
+
+### Explain the reward before you open referrals
+
+Open a job to compare the reward with the rules for its program and department. Preview the terms employees will see. Check the amount, who qualifies and when the reward is due before you publish a version for acceptance.
+
+**[Check the Product designer reward beside the referral funnel.](docs/guide/en/features.md)**
+
+![Check the Product designer reward beside the referral funnel.](docs/images/page.png)
 
 ## AI agents and human review
 
@@ -103,6 +119,10 @@ sequenceDiagram
 
 > [!CAUTION]
 > A copied link can carry someone else’s referral attribution. Verify the original referrer and the qualifying milestone before approving a payout.
+
+**[Preview a draft of the employee terms before publishing.](docs/guide/en/features.md)**
+
+![Preview a draft of the employee terms before publishing.](docs/images/context.png)
 
 ## System design
 
@@ -248,6 +268,8 @@ The sample chart renders **51 Kubernetes objects** without test hooks. Open the 
 <a href="docs/releases.md"><img src="docs/guide/badges/ghcr.svg" alt="GHCR" height="28"></a>
 <a href=".github/workflows/release.yml"><img src="docs/guide/badges/signatures.svg" alt="Signatures" height="28"></a>
 </p>
+
+[Download the release package](https://github.com/resana-ai/moaref/releases) · [Browse GitHub Packages](https://github.com/orgs/resana-ai/packages)
 
 Before rolling out Moaref, match the signed container images to the Helm chart and Git commit. The [release guide](docs/releases.md) lists the image paths, checksums and verification commands.
 
