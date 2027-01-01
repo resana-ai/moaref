@@ -1,4 +1,6 @@
 # docker buildx bake — every image of the product, multi-arch, with SBOM and provenance.
+# Native CI exports each Next image by digest before assigning the joint version tag.
+variable "NATIVE_BY_DIGEST" { default = "false" }
 variable "TAG" { default = "dev" }
 variable "REGISTRY" { default = "ghcr.io/resana-ai/moaref" }
 variable "MIRROR" { default = "docker.io" }
@@ -39,5 +41,5 @@ target "share" {
 target "web" {
   inherits = ["_next"]
   args     = { APP = "web" }
-  tags     = ["${REGISTRY}/web:${TAG}"]
+  tags     = NATIVE_BY_DIGEST == "true" ? [] : ["${REGISTRY}/web:${TAG}"]
 }
