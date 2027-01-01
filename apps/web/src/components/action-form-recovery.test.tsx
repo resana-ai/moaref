@@ -50,6 +50,7 @@ describe("Job creation after a missing acknowledgement", () => {
     fireEvent.click(remote);
     fireEvent.click(submit);
     await screen.findByText(copy.saveUnconfirmed);
+    await waitFor(() => expect(submit).toBeEnabled());
     expect(publish).not.toBeChecked();
     expect(remote).toBeChecked();
     expect(screen.queryByText("internal address")).toBeNull();
@@ -59,6 +60,7 @@ describe("Job creation after a missing acknowledgement", () => {
     expect(link).toHaveAttribute("target", "_blank");
     expect(link.getAttribute("href")).not.toContain("Private");
     fireEvent.click(submit);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText(copy.saveUnconfirmed)).toBeNull());
     await waitFor(() => expect(submit).toBeEnabled());
     expect(keys[1]).toEqual(keys[0]);
@@ -70,6 +72,7 @@ describe("Job creation after a missing acknowledgement", () => {
     fireEvent.click(submit);
     await waitFor(() => expect(post).toHaveBeenCalledTimes(3));
     expect(keys[2]).not.toEqual(keys[1]);
+    await waitFor(() => expect(submit).toBeEnabled());
   });
 
   it("prevents sending changed details with the original key", async () => {
@@ -80,15 +83,22 @@ describe("Job creation after a missing acknowledgement", () => {
     }, "fa");
     fireEvent.click(submit);
     await screen.findByText(copy.saveUnconfirmed);
+    await waitFor(() => expect(submit).toBeEnabled());
     fireEvent.change(field, { target: { value: "Separate role" } });
     fireEvent.click(submit);
     await screen.findByText(copy.saveChanged);
     expect(sent).toHaveLength(1);
     expect(field).toHaveValue("Separate role");
-    fireEvent.click(screen.getByRole("button", { name: copy.newAttempt }));
+    const separate = screen.getByRole("button", { name: copy.newAttempt });
+    await waitFor(() => expect(separate).toBeEnabled());
+    fireEvent.click(separate);
+    await waitFor(() => expect(screen.queryByText(copy.saveChanged)).toBeNull());
+    await waitFor(() => expect(submit).toBeEnabled());
     expect(sent).toHaveLength(1);
     fireEvent.click(submit);
     await waitFor(() => expect(sent).toHaveLength(2));
+    await screen.findByText(copy.saveUnconfirmed);
+    await waitFor(() => expect(submit).toBeEnabled());
     expect(sent[1]!.get("_idem")).not.toEqual(sent[0]!.get("_idem"));
   });
 });
