@@ -16,6 +16,43 @@ const search = vi.fn((words: string): Promise<Hits> => {
 });
 
 describe("RecordPicker", () => {
+  it.each(["Clear the choice: Job", "Show more results"])(
+    "returns from %s with Escape without changing the choice",
+    async (control) => {
+      const user = userEvent.setup();
+      const onPick = vi.fn();
+      const parentKey = vi.fn();
+      const page = vi.fn(async () => ({ items: rows.slice(0, 2), total: rows.length, next: "more" }));
+      render(
+        <div onKeyDown={parentKey}>
+          <RecordPicker
+            label="Job"
+            placeholder="All jobs"
+            selected={{ id: "r140", label: "Record 140" }}
+            search={page}
+            onPick={onPick}
+          />
+        </div>,
+      );
+      const input = screen.getByRole("combobox");
+      await user.click(input);
+      await screen.findByRole("button", { name: "Show more results" });
+      await user.tab();
+      if (control === "Show more results") await user.tab();
+      expect(screen.getByRole("button", { name: control })).toHaveFocus();
+      parentKey.mockClear();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue("Record 140");
+      expect(page).toHaveBeenCalledOnce();
+      expect(onPick).not.toHaveBeenCalled();
+      expect(parentKey).not.toHaveBeenCalled();
+      await user.keyboard("{Escape}");
+      expect(parentKey).toHaveBeenCalledOnce();
+    },
+  );
+
   it("finds an entry far behind the first ones and sends its id", async () => {
     const user = userEvent.setup();
     const onPick = vi.fn();
@@ -52,6 +89,9 @@ describe("RecordPicker", () => {
     expect(screen.getAllByRole("option")).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Clear the choice: Job" }));
     expect(onPick).toHaveBeenLastCalledWith(null);
+    expect(screen.getByRole("combobox")).toHaveFocus();
+    expect(screen.getByRole("combobox")).toHaveValue("");
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 
   it("ignores an older answer that comes late and says when the search fails", async () => {
