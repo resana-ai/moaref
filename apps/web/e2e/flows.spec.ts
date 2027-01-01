@@ -81,6 +81,23 @@ async function pick(page: Page, field: Locator, iso: string) {
   await day.click();
 }
 
+// Keep the range open on both sides of Tehran midnight, even across a year boundary.
+function campaignDay(now: number, offset: number) {
+  return new Date(now + offset * 86_400_000).toISOString().slice(0, 10);
+}
+
+test("an expired campaign stays in the form with an explanation at the end date", async ({ page }) => {
+  await signIn(page, "admin", "/campaigns");
+  const dialog = page.getByRole("dialog", { name: "کمپین تازه" });
+  await reveal(page.getByRole("button", { name: "کمپین تازه" }), dialog);
+  await dialog.getByLabel("نام کمپین").fill("کمپین گذشته");
+  const now = Date.now();
+  await pick(page, dialog.getByLabel("شروع"), campaignDay(now, -9));
+  await pick(page, dialog.getByLabel("پایان"), campaignDay(now, -2));
+  await dialog.getByRole("button", { name: "کمپین تازه" }).click();
+  await expect(dialog.getByText("کمپین در این تاریخ تمام شده است.", { exact: false })).toBeVisible();
+});
+
 test("HR creates a campaign and ends it early", async ({ page }) => {
   await signIn(page, "admin", "/campaigns");
   const dialog = page.getByRole("dialog", { name: "کمپین تازه" });
@@ -91,8 +108,9 @@ test("HR creates a campaign and ends it early", async ({ page }) => {
   for (const title of ["تحلیل‌گر داده", "کارشناس پشتیبانی مشتریان", "کارشناس فروش سازمانی", "برنامه‌نویس اندروید"]) {
     await dialog.getByRole("checkbox", { name: title }).uncheck();
   }
-  await pick(page, dialog.getByLabel("شروع"), "2026-12-01");
-  await pick(page, dialog.getByLabel("پایان"), "2026-12-31");
+  const now = Date.now();
+  await pick(page, dialog.getByLabel("شروع"), campaignDay(now, -1));
+  await pick(page, dialog.getByLabel("پایان"), campaignDay(now, 7));
   await dialog.getByRole("button", { name: "کمپین تازه" }).click();
   await expect(toast(page, "کمپین ساخته شد")).toBeVisible();
   await page.getByRole("link", { name }).click();

@@ -1335,6 +1335,11 @@
       "tooMany": "There are more than {most} open jobs. Choose the ones for this campaign ({most} at most)."
     },
     "toast": {
+      "checkDates": "Check the campaign dates",
+      "chooseStart": "Choose a valid start date.",
+      "chooseEnd": "Choose a valid end date.",
+      "endsBeforeStart": "Choose the start date or a later day.",
+      "alreadyOver": "This campaign would already be over. Choose today or a later day in Tehran.",
       "created": "Campaign created",
       "announced": "Campaign announced",
       "ended": "Campaign ended",

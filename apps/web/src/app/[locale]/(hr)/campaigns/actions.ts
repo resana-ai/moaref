@@ -7,12 +7,27 @@ import { api } from "@/lib/api/client";
 
 type Channel = "bale" | "telegram" | "push" | "in_app" | "email";
 
-/** Tehran midnight of a typed date (YYYY-MM-DD) as an ISO timestamp. */
-const at = (day: string | undefined, end = false) =>
-  day ? new Date(`${day}T${end ? "23:59:59" : "00:00:00"}+03:30`).toISOString() : "";
+/** Reject impossible calendar dates before converting a day in Tehran to UTC. */
+function at(day: string | undefined, end = false) {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const parsed = new Date(day + "T00:00:00Z");
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) return null;
+  return new Date(`${day}T${end ? "23:59:59" : "00:00:00"}+03:30`);
+}
 
 export async function createCampaign(form: FormData): Promise<ActionResult> {
   const t = await getTranslations("campaigns.toast");
+  const start = at(text(form, "starts_on"));
+  const end = at(text(form, "ends_on"), true);
+  const invalid = (field: "starts_on" | "ends_on", reason: string): ActionResult => ({
+    ok: false,
+    error: { status: 422, title: t("checkDates"), fields: { [field]: reason } },
+  });
+  if (!start) return invalid("starts_on", t("chooseStart"));
+  if (!end) return invalid("ends_on", t("chooseEnd"));
+  if (end < start) return invalid("ends_on", t("endsBeforeStart"));
+  if (end.getTime() <= Date.now()) return invalid("ends_on", t("alreadyOver"));
+
   const bonus = rials(form, "bonus_toman");
   const multiplier = text(form, "multiplier");
   const result = await (
@@ -25,8 +40,8 @@ export async function createCampaign(form: FormData): Promise<ActionResult> {
       job_ids: list(form, "job_ids"),
       multiplier: multiplier ?? null,
       bonus: bonus === undefined ? null : { amount: bonus, currency: "IRR" },
-      starts_at: at(text(form, "starts_on")),
-      ends_at: at(text(form, "ends_on"), true),
+      starts_at: start.toISOString(),
+      ends_at: end.toISOString(),
       announcement: text(form, "announcement") ?? null,
       channels: list(form, "channels") as Channel[],
     },
