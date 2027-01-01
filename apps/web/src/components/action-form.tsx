@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import {
   createContext,
   type ReactNode,
+  type RefObject,
   useActionState,
   useContext,
   useEffect,
@@ -25,11 +26,11 @@ export function useFieldError(name: string): string | undefined {
   return useContext(FieldErrors)?.[name];
 }
 
-function report(result: ActionResult, fallback: string | undefined) {
+function report(result: ActionResult, fallback: string | undefined, source: "form" | "button") {
   if (result.ok) {
     const title = result.message ?? fallback;
     if (title) toast({ title, tone: "success" });
-  } else if (!result.error.fields) {
+  } else if (source === "button" || !result.error.fields) {
     toast({ title: result.error.title, description: result.error.detail ?? undefined, tone: "danger" });
   }
 }
@@ -52,12 +53,28 @@ function attemptDetails(form: FormData) {
   );
 }
 
-function RetryInstructions({ copy, changed, onNew }: { copy: RecoveryCopy; changed: boolean; onNew: () => void }) {
+function RetryInstructions({
+  copy,
+  changed,
+  submittedFocus,
+  onNew,
+}: {
+  copy: RecoveryCopy;
+  changed: boolean;
+  submittedFocus: RefObject<Element | null>;
+  onNew: () => void;
+}) {
   const { pending } = useFormStatus();
   const notice = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!pending) notice.current?.focus();
-  }, [pending, changed]);
+    if (
+      !pending &&
+      submittedFocus.current &&
+      (document.activeElement === submittedFocus.current || document.activeElement === document.body)
+    ) {
+      notice.current?.focus();
+    }
+  }, [pending, changed, submittedFocus]);
   return (
     <div
       ref={notice}
@@ -89,7 +106,6 @@ export function ActionForm<T>({
   action,
   success,
   onSuccess,
-  reset = false,
   className,
   children,
   id,
@@ -103,20 +119,24 @@ export function ActionForm<T>({
   /** Toast after success when the action itself returns no message. */
   success?: string;
   onSuccess?: (result: Extract<ActionResult<T>, { ok: true }>) => void;
-  /** Clear the inputs after success (note boxes, "add" forms). */
+  /** React already clears submitted inputs on success, including explicit reset forms. */
   reset?: boolean;
   className?: string;
   children: ReactNode;
   "aria-label"?: string;
 }) {
   const [key, setKey] = useState(() => crypto.randomUUID());
-  const ref = useRef<HTMLFormElement>(null);
+  const submittedFocus = useRef<Element | null>(null);
   const unresolved = useRef<string | null>(null);
-  const preserve = useRef(false);
+  // null when idle, false while waiting, true for a refusal or an edit made since submission.
+  const preserve = useRef<boolean | null>(null);
   const [warning, setWarning] = useState<"changed" | "unconfirmed" | null>(null);
   const [state, dispatch] = useActionState(async (_: ActionResult<T> | null, form: FormData) => {
+    preserve.current = false;
+    submittedFocus.current = document.activeElement;
     const details = recovery ? attemptDetails(form) : "";
     if (recovery && unresolved.current !== null && unresolved.current !== details) {
+      preserve.current = true;
       setWarning("changed");
       return null;
     }
@@ -127,7 +147,7 @@ export function ActionForm<T>({
       if (!recovery || !(cause instanceof TypeError)) throw cause;
       result = { ok: false, error: { status: 0, title: recovery.unconfirmed } };
     }
-    preserve.current = Boolean(recovery && !result.ok);
+    if (!result.ok) preserve.current = true;
     if (
       recovery &&
       !result.ok &&
@@ -140,13 +160,12 @@ export function ActionForm<T>({
       unresolved.current ??= details;
       setWarning("unconfirmed");
     } else {
-      report(result, success);
+      report(result, success, "form");
     }
     if (result.ok) {
       unresolved.current = null;
       setWarning(null);
       setKey(crypto.randomUUID());
-      if (reset) ref.current?.reset();
       onSuccess?.(result);
     }
     return result;
@@ -154,22 +173,22 @@ export function ActionForm<T>({
   const fields = state && !state.ok ? state.error.fields : undefined;
   return (
     <form
-      ref={ref}
       id={id}
       action={dispatch}
       className={className}
       aria-label={ariaLabel}
-      onResetCapture={
-        recovery
-          ? (event) => {
-              if (preserve.current) {
-                // Radix switches listen on the form and reset even if the default reset is cancelled.
-                event.preventDefault();
-                event.stopPropagation();
-              }
-            }
-          : undefined
-      }
+      onChangeCapture={() => {
+        if (preserve.current !== null) preserve.current = true;
+        submittedFocus.current = null;
+      }}
+      onResetCapture={(event) => {
+        if (preserve.current) {
+          // Radix switches listen on the form and reset even if the default reset is cancelled.
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        preserve.current = null;
+      }}
     >
       <input type="hidden" name="_idem" value={key} />
       <FieldErrors.Provider value={fields}>
@@ -177,6 +196,7 @@ export function ActionForm<T>({
           <RetryInstructions
             copy={recovery}
             changed={warning === "changed"}
+            submittedFocus={submittedFocus}
             onNew={() => {
               unresolved.current = null;
               setWarning(null);
@@ -233,7 +253,7 @@ export function ActionButton<T>({
         form.set("_idem", key);
         for (const [name, value] of Object.entries(fields ?? {})) form.set(name, value);
         const result = await action(form);
-        report(result, success);
+        report(result, success, "button");
         if (result.ok) {
           setKey(crypto.randomUUID());
           setOpen(false);
