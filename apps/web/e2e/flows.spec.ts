@@ -69,16 +69,26 @@ test("HR invites a member and makes and revokes a group invite link", async ({ p
   await expect(toast(page, "لینک باطل شد")).toBeVisible();
 });
 
-/** Chooses a day from the calendar behind a date field, whichever month it opens on. */
-async function pick(page: Page, field: Locator, iso: string) {
+async function pick(page: Page, dialog: Locator, name: "starts_on" | "ends_on", iso: string) {
+  const field = dialog.getByLabel(name === "starts_on" ? "شروع" : "پایان");
   await field.click();
-  const day = page.locator(`button[data-iso="${iso}"]`);
-  const shown = () => page.locator("button[data-iso]").first().getAttribute("data-iso");
+  await expect(field).toHaveAttribute("aria-expanded", "true");
+  const target = await field.getAttribute("aria-controls");
+  if (!target) throw new Error("The date field must identify its calendar");
+  const calendar = page.locator(`[id="${target}"]`);
+  await expect(calendar.getByRole("grid")).toBeVisible();
+  const day = calendar.locator(`button[data-iso="${iso}"]`);
+  const first = calendar.locator("button[data-iso]").first();
   for (let turn = 0; turn < 60 && !(await day.count()); turn += 1) {
-    const back = ((await shown()) ?? "") > iso;
-    await page.getByRole("button", { name: back ? "ماه قبل" : "ماه بعد" }).click();
+    const start = await first.getAttribute("data-iso");
+    if (!start) throw new Error("The calendar must expose the first day of the month");
+    await calendar.getByRole("button", { name: start > iso ? "ماه قبل" : "ماه بعد" }).click();
+    await expect(first).not.toHaveAttribute("data-iso", start);
   }
   await day.click();
+  await expect(field).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog.locator(`input[name="${name}"]`)).toHaveValue(iso);
+  await expect(calendar).toHaveCount(0);
 }
 
 // Keep the range open on both sides of Tehran midnight, even across a year boundary.
@@ -92,8 +102,8 @@ test("an expired campaign stays in the form with an explanation at the end date"
   await reveal(page.getByRole("button", { name: "کمپین تازه" }), dialog);
   await dialog.getByLabel("نام کمپین").fill("کمپین گذشته");
   const now = Date.now();
-  await pick(page, dialog.getByLabel("شروع"), campaignDay(now, -9));
-  await pick(page, dialog.getByLabel("پایان"), campaignDay(now, -2));
+  await pick(page, dialog, "starts_on", campaignDay(now, -9));
+  await pick(page, dialog, "ends_on", campaignDay(now, -2));
   await dialog.getByRole("button", { name: "کمپین تازه" }).click();
   await expect(dialog.getByText("کمپین در این تاریخ تمام شده است.", { exact: false })).toBeVisible();
 });
@@ -109,8 +119,8 @@ test("HR creates a campaign and ends it early", async ({ page }) => {
     await dialog.getByRole("checkbox", { name: title }).uncheck();
   }
   const now = Date.now();
-  await pick(page, dialog.getByLabel("شروع"), campaignDay(now, -1));
-  await pick(page, dialog.getByLabel("پایان"), campaignDay(now, 7));
+  await pick(page, dialog, "starts_on", campaignDay(now, -1));
+  await pick(page, dialog, "ends_on", campaignDay(now, 7));
   await dialog.getByRole("button", { name: "کمپین تازه" }).click();
   await expect(toast(page, "کمپین ساخته شد")).toBeVisible();
   await page.getByRole("link", { name }).click();
