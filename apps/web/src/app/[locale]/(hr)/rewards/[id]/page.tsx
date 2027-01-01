@@ -8,7 +8,7 @@ import { connection } from "next/server";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/action-form";
-import { AppLink } from "@/components/app-link";
+import { AppLink, crumbLink } from "@/components/app-link";
 import { Check as CheckField, DateField, TextField, TextareaField } from "@/components/fields";
 import { RewardNote } from "@/components/reward-note";
 import { FormDialog } from "@/components/form-dialog";
@@ -95,6 +95,7 @@ async function Detail({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        renderLink={crumbLink}
         breadcrumbs={[{ label: t("breadcrumb"), href: "/rewards" }, { label: r.referrer_name ?? r.id }]}
         title={t("heading", { name: r.referrer_name ?? "—" })}
         description={r.job_title ?? undefined}

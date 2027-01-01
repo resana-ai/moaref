@@ -9,7 +9,7 @@ import { Download, FileSpreadsheet, FolderOpen } from "lucide-react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/action-form";
-import { AppLink } from "@/components/app-link";
+import { AppLink, crumbLink } from "@/components/app-link";
 import { StatusBadge } from "@/components/status";
 import { api } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/server";
@@ -48,6 +48,7 @@ async function Batch({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        renderLink={crumbLink}
         breadcrumbs={[{ label: t("title"), href: "/payroll" }, { label: b.period_label }]}
         title={t("batchHeading", { period: b.period_label })}
         meta={<StatusBadge kind="batch" value={b.status} />}

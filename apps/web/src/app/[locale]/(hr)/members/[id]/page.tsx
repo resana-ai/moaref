@@ -8,7 +8,7 @@ import { Pencil, UserRound } from "lucide-react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/action-form";
-import { AppLink } from "@/components/app-link";
+import { AppLink, crumbLink } from "@/components/app-link";
 import { TextareaField, TextField } from "@/components/fields";
 import { FormDialog } from "@/components/form-dialog";
 import { StatusBadge } from "@/components/status";
@@ -35,6 +35,7 @@ async function Detail({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        renderLink={crumbLink}
         breadcrumbs={[{ label: t("title"), href: "/members" }, { label: m.name }]}
         title={m.name}
         description={[m.department, m.employee_code].filter(Boolean).join(" · ") || undefined}

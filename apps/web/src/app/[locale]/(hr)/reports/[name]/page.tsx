@@ -10,7 +10,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
-import { AppLink } from "@/components/app-link";
+import { AppLink, crumbLink } from "@/components/app-link";
 import { ExportButton } from "@/components/export-button";
 import { PageExplain } from "@/components/page-ai";
 import { api } from "@/lib/api/client";
@@ -355,6 +355,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
   return (
     <>
       <PageHeader
+        renderLink={crumbLink}
         breadcrumbs={[{ label: t("title"), href: "/reports" }, { label: t(`names.${name}`) }]}
         title={t(`names.${name}`)}
         description={t(`hints.${name}`)}

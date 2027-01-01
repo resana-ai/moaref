@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@resana/ui/card";
+import { crumbLink } from "@/components/app-link";
 import { PageHeader } from "@resana/ui/page-header";
 import { Skeleton } from "@resana/ui/skeleton";
 import { Sparkles } from "lucide-react";
@@ -128,6 +129,7 @@ export default async function JobsImportPage({ params, searchParams }: Props) {
   return (
     <>
       <PageHeader
+        renderLink={crumbLink}
         breadcrumbs={[{ label: t("title"), href: "/jobs" }, { label: t("importTitle") }]}
         title={t("importTitle")}
         description={t("importDescription")}

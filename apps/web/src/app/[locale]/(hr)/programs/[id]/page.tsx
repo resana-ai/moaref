@@ -8,7 +8,7 @@ import { Copy, Pause, Play, Plus, ScrollText, Settings2, ShieldCheck } from "luc
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/action-form";
-import { AppLink } from "@/components/app-link";
+import { AppLink, crumbLink } from "@/components/app-link";
 import { TextField, Toggle } from "@/components/fields";
 import { RewardNote } from "@/components/reward-note";
 import { FormDialog } from "@/components/form-dialog";
@@ -50,6 +50,7 @@ async function Detail({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        renderLink={crumbLink}
         breadcrumbs={[{ label: t("title"), href: "/programs" }, { label: p.name }]}
         title={p.name}
         meta={

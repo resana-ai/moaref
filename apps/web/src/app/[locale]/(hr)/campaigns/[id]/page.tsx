@@ -7,7 +7,7 @@ import { Briefcase, Megaphone, NotebookPen } from "lucide-react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/action-form";
-import { AppLink } from "@/components/app-link";
+import { AppLink, crumbLink } from "@/components/app-link";
 import { TextareaField } from "@/components/fields";
 import { FormDialog } from "@/components/form-dialog";
 import { StatusBadge } from "@/components/status";
@@ -52,6 +52,7 @@ async function Detail({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        renderLink={crumbLink}
         breadcrumbs={[{ label: t("title"), href: "/campaigns" }, { label: c.name }]}
         title={c.name}
         description={`${f.date(c.starts_at)} – ${f.date(c.ends_at)}`}

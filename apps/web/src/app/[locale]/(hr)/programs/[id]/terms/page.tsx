@@ -1,5 +1,6 @@
 import { Badge } from "@resana/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@resana/ui/card";
+import { crumbLink } from "@/components/app-link";
 import { PageHeader } from "@resana/ui/page-header";
 import { Skeleton } from "@resana/ui/skeleton";
 import { CircleCheck, Clock, History, Send } from "lucide-react";
@@ -45,6 +46,7 @@ async function Terms({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        renderLink={crumbLink}
         breadcrumbs={[
           { label: t("programs"), href: "/programs" },
           { label: program.name, href: `/programs/${id}` },

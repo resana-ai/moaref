@@ -1,3 +1,4 @@
+import { crumbLink } from "@/components/app-link";
 import { PageHeader } from "@resana/ui/page-header";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CsvImport } from "@/components/csv-import";
@@ -19,6 +20,7 @@ export default async function MembersImportPage({ params }: Props) {
   return (
     <>
       <PageHeader
+        renderLink={crumbLink}
         breadcrumbs={[{ label: t("title"), href: "/members" }, { label: t("importTitle") }]}
         title={t("importTitle")}
         description={t("importDescription")}
