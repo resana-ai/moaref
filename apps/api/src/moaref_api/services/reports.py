@@ -92,21 +92,26 @@ async def overview(
     referring = len({r.referrer_member_id for r in rows})
     # a start date typed before the referral itself is a data-entry mistake, not a negative wait
     days = [
-        d
-        for d in ((at_midnight(r.hire_date) - r.referred_at).days for r in hires if r.hire_date)
-        if d >= 0
+        elapsed
+        for r in hires
+        if r.hire_date and (elapsed := (r.hire_date - today_tehran(r.referred_at)).days) >= 0
     ]
     # money committed in the period: rewards approved in it, whenever the hire happened
-    cost = int(
-        await session.scalar(
-            select(func.coalesce(func.sum(Reward.amount_irr), 0)).where(
-                Reward.status.in_(("approved", "exported", "paid")),
-                Reward.approved_at >= start,
-                Reward.approved_at < end,
-            )
-        )
-        or 0
+    committed = select(func.coalesce(func.sum(Reward.amount_irr), 0)).where(
+        Reward.status.in_(("approved", "exported", "paid")),
+        Reward.approved_at >= start,
+        Reward.approved_at < end,
     )
+    if program_id:
+        committed = committed.where(Reward.program_id == program_id)
+    if department:
+        referrals = (
+            select(Referral.id)
+            .join(ReferableJob, ReferableJob.id == Referral.job_id)
+            .where(ReferableJob.department == department)
+        )
+        committed = committed.where(Reward.referral_id.in_(referrals))
+    cost = int(await session.scalar(committed) or 0)
     total_hires = await total_hires_between(session, start, end)
     return Overview(
         referrals=len(rows),
@@ -123,26 +128,24 @@ async def overview(
     )
 
 
-async def total_hires_between(session: AsyncSession, start: datetime, end: datetime) -> int | None:
-    """All hires in the period (not only referrals): from HR's monthly numbers when no ATS that
-    reports every hire is connected. ``None`` = unknown."""
-    connected = await session.scalar(
-        select(func.count())
-        .select_from(AtsConnection)
-        .where(AtsConnection.kind.in_(("kadr", "core")))
-    )
-    stats = (await session.scalars(select(HiringStat))).all()
-    covered = 0
-    for stat in stats:
+async def _covered_stats(
+    session: AsyncSession,
+    start: datetime,
+    end: datetime,
+) -> list[HiringStat]:
+    """Only complete Tehran calendar months can contribute an HR-entered total."""
+    covered = []
+    for stat in await session.scalars(select(HiringStat)):
         year, month = (int(x) for x in stat.period.split("-"))
         first, last = month_bounds(year, month)
-        if first >= start.date() and last < end.date() + timedelta(days=1):
-            covered += stat.total_hires
-    if stats and covered:
-        return covered
-    if connected:
-        return None  # Kadr/Core totals arrive through their own reports; not mirrored here
-    return None
+        if start <= at_midnight(first) and at_midnight(last + timedelta(days=1)) <= end:
+            covered.append(stat)
+    return covered
+
+
+async def total_hires_between(session: AsyncSession, start: datetime, end: datetime) -> int | None:
+    """Kadr/Core totals are not mirrored here. Without a denominator the share is unknown."""
+    return sum(s.total_hires for s in await _covered_stats(session, start, end)) or None
 
 
 async def funnel(
@@ -238,7 +241,7 @@ async def fairness_report(session: AsyncSession, *, start: datetime, end: dateti
             team = (jobs[r.job_id].department if r.job_id in jobs else None) or "—"
             referral_hires[team] = referral_hires.get(team, 0) + 1
     hires: dict[str, int] = {}
-    for stat in (await session.scalars(select(HiringStat))).all():
+    for stat in await _covered_stats(session, start, end):
         for team, count in (stat.by_department or {}).items():
             hires[team] = hires.get(team, 0) + int(count)
     shares = fairness.team_shares(hires, referral_hires)

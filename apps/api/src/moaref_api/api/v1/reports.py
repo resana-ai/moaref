@@ -120,7 +120,12 @@ async def campaigns(
     session: TenantDB, actor: Annotated[Actor, Depends(HR)]
 ) -> list[dict[str, object]]:
     rows = (
-        await session.scalars(select(Campaign).order_by(Campaign.starts_at.desc()).limit(50))
+        await session.scalars(
+            select(Campaign)
+            .where(Campaign.status.in_(("active", "ended")))
+            .order_by(Campaign.starts_at.desc(), Campaign.id.desc())
+            .limit(50)
+        )
     ).all()
     return [
         {
@@ -128,7 +133,6 @@ async def campaigns(
             "stats": await campaign_service.stats(session, c),
         }
         for c in rows
-        if c.status in {"active", "ended"}
     ]
 
 
