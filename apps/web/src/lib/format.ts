@@ -4,7 +4,6 @@ import {
   formatNumber,
   formatPercent,
   formatRelative,
-  formatToman,
   type Locale,
   localizeDigits,
 } from "@resana/ui/format";
@@ -12,17 +11,18 @@ import {
 /** One object with every display formatter for a locale (Persian digits, Jalali dates, Toman). */
 export function formatter(locale: string) {
   const l: Locale = locale === "en" ? "en" : "fa";
+  const inToman = (money: { amount: number } | number) => (typeof money === "number" ? money : money.amount) / 10;
   return {
     locale: l,
     number: (value: number) => formatNumber(value, l),
     percent: (ratio: number | null | undefined, digits = 0) => (ratio == null ? "—" : formatPercent(ratio, l, digits)),
     /** Rials (the API's integer money) → "۱۵٬۰۰۰٬۰۰۰ تومان". */
     money: (money: { amount: number } | number | null | undefined) =>
-      money == null ? "—" : formatToman(typeof money === "number" ? money : money.amount, l),
+      money == null ? "—" : `${formatNumber(inToman(money), l)} ${l === "fa" ? "تومان" : "Toman"}`,
     /** Rials → a short figure and its unit for KPI tiles ("۲۵٫۵" + "میلیون تومان"), so big sums fit. */
     moneyStat: (money: { amount: number } | number | null | undefined): { value: string; unit?: string } => {
       if (money == null) return { value: "—" };
-      const toman = Math.trunc((typeof money === "number" ? money : money.amount) / 10);
+      const toman = inToman(money);
       const [scale, fa, en] =
         Math.abs(toman) >= 1e9
           ? [1e9, "میلیارد تومان", "billion Toman"]

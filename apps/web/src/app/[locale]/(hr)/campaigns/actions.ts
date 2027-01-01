@@ -2,7 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import type { ActionResult } from "@/lib/action-result";
-import { idempotency, list, rials, settle, text } from "@/lib/actions";
+import { idempotency, invalidAmount, list, rials, settle, text } from "@/lib/actions";
 import { api } from "@/lib/api/client";
 
 type Channel = "bale" | "telegram" | "push" | "in_app" | "email";
@@ -29,6 +29,7 @@ export async function createCampaign(form: FormData): Promise<ActionResult> {
   if (end.getTime() <= Date.now()) return invalid("ends_on", t("alreadyOver"));
 
   const bonus = rials(form, "bonus_toman");
+  if (bonus === null || (text(form, "boost") === "bonus" && bonus === undefined)) return invalidAmount("bonus_toman");
   const multiplier = text(form, "multiplier");
   const result = await (
     await api()

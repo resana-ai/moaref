@@ -2,7 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import type { ActionResult } from "@/lib/action-result";
-import { flag, idempotency, int, list, rials, settle, text } from "@/lib/actions";
+import { flag, idempotency, int, invalidAmount, list, rials, settle, text } from "@/lib/actions";
 import { api } from "@/lib/api/client";
 import { ifMatch } from "@/lib/api/server";
 
@@ -24,6 +24,7 @@ function fields(form: FormData) {
 export async function createJob(form: FormData): Promise<ActionResult> {
   const t = await getTranslations("jobs.toast");
   const reward = rials(form, "custom_reward_toman");
+  if (reward === null) return invalidAmount("custom_reward_toman");
   const client = await api();
   const request = client.POST("/v1/jobs", {
     headers: idempotency(form),

@@ -11,12 +11,19 @@ const SCALES = [
   { size: 1_000, step: 1_000, fa: "هزار", en: "thousand" },
 ];
 
-export function readToman(text: string): number {
+export function tomanToRials(text: string): number | null {
   const digits = text
+    .trim()
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[^0-9]/g, "");
-  return digits ? Number(digits) : 0;
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  const parts = /^(\d+|\d{1,3}(?:[,٬\s]\d{3})+)(?:[.٫](\d)0*)?$/.exec(digits);
+  if (!parts) return null;
+  const rials = Number(parts[1]!.replace(/[,٬\s]/g, "") + (parts[2] ?? "0"));
+  return Number.isSafeInteger(rials) && rials <= 100_000_000_000_000 ? rials : null;
+}
+
+export function readToman(text: string): number {
+  return (tomanToRials(text) ?? 0) / 10;
 }
 
 function parts(amount: number, locale: Locale) {

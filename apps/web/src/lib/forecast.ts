@@ -25,7 +25,7 @@ export type AxisUnit = "toman" | "thousand" | "million" | "billion";
 
 /** Toman of one month, the three parts together. */
 export function monthToman(month: ForecastMonth): number {
-  return SERIES.reduce((sum, series) => sum + Math.trunc(month[series].amount.amount / 10), 0);
+  return SERIES.reduce((sum, series) => sum + month[series].amount.amount, 0) / 10;
 }
 
 /** A round figure at or above `value`: 1, 2, 2.5 or 5 times a power of ten, so the axis ends on a clean tick. */

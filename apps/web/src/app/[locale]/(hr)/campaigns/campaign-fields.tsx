@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckboxField } from "@resana/ui/checkbox";
 import { Input } from "@resana/ui/input";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
@@ -22,8 +23,12 @@ export function CampaignFields({
   const t = useTranslations("campaigns.form");
   const [program, setProgram] = useState(programs[0]?.id ?? "");
   const [boost, setBoost] = useState("multiplier");
+  const [multiplier, setMultiplier] = useState("2");
+  const [bonus, setBonus] = useState("");
   const [words, setWords] = useState("");
+  const [choices, setChoices] = useState<Record<string, boolean>>({});
   const mine = jobs.filter((j) => j.program_id === program);
+  const selectAll = mine.length <= MOST;
   const fits = (title: string) => title.toLocaleLowerCase().includes(words.trim().toLocaleLowerCase());
   return (
     <div className="flex flex-col gap-4">
@@ -32,7 +37,10 @@ export function CampaignFields({
           name="program_id"
           label={t("program")}
           value={program}
-          onChange={(e) => setProgram(e.target.value)}
+          onChange={(e) => {
+            setProgram(e.target.value);
+            setWords("");
+          }}
           options={programs.map((p) => ({ value: p.id, label: p.name }))}
         />
         <TextField name="name" label={t("name")} required maxLength={80} />
@@ -48,14 +56,15 @@ export function CampaignFields({
             placeholder={t("findJob")}
           />
         ) : null}
-        {mine.length > MOST ? <p className="text-xs text-warning-fg">{t("tooMany", { most: MOST })}</p> : null}
+        {!selectAll ? <p className="text-xs text-warning-fg">{t("tooMany", { most: MOST })}</p> : null}
         {mine.map((j) => (
-          <Check
+          <CheckboxField
             key={j.id}
             name="job_ids"
             value={j.id}
             label={j.title}
-            defaultChecked={mine.length <= MOST}
+            checked={choices[j.id] ?? selectAll}
+            onCheckedChange={(checked) => setChoices((previous) => ({ ...previous, [j.id]: checked === true }))}
             className={fits(j.title) ? undefined : "hidden"}
           />
         ))}
@@ -72,9 +81,25 @@ export function CampaignFields({
           ]}
         />
         {boost === "multiplier" ? (
-          <TextField name="multiplier" label={t("multiplierValue")} defaultValue="2" inputMode="decimal" required ltr />
+          <TextField
+            name="multiplier"
+            label={t("multiplierValue")}
+            value={multiplier}
+            onChange={(e) => setMultiplier(e.target.value)}
+            inputMode="decimal"
+            required
+            ltr
+          />
         ) : (
-          <TextField name="bonus_toman" label={t("bonusValue")} inputMode="numeric" required ltr />
+          <TextField
+            name="bonus_toman"
+            label={t("bonusValue")}
+            value={bonus}
+            onChange={(e) => setBonus(e.target.value)}
+            inputMode="decimal"
+            required
+            ltr
+          />
         )}
       </div>
       {boost === "bonus" ? <RewardNote name="bonus_toman" /> : null}

@@ -22,6 +22,14 @@ const month = (name: string, paid = 0, expected = 0, held = 0, current = false):
 });
 
 describe("reward forecast", () => {
+  it("sums whole rials before comparing months with fractional toman", () => {
+    const current = month("1405-07", 0.9, 0.8, 0.7, true);
+    const next = month("1405-08", 2);
+    expect(monthToman(current)).toBe(2.4);
+    expect(peakMonth([current, next])).toBe(current);
+    expect(axisOf([current, next]).top).toBe(2.5);
+  });
+
   it("ends the axis on a round figure and counts it in a short unit", () => {
     expect([0, -5, Number.NaN].map(niceCeil)).toEqual([1, 1, 1]);
     expect([1, 1.2, 2.1, 2.6, 5.1, 9.9, 10].map(niceCeil)).toEqual([1, 2, 2.5, 5, 10, 10, 10]);

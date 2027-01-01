@@ -197,6 +197,7 @@
     "notFoundBody": "Check the address or go back to the home page.",
     "home": "Home",
     "genericTitle": "Something went wrong",
+    "invalidAmount": "Enter an amount in toman from 0 to 10 trillion. Use at most one decimal place.",
     "genericBody": "Try again; if it keeps happening, send the code below to support.",
     "retry": "Try again"
   },

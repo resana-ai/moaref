@@ -180,8 +180,8 @@ async function Detail({ id }: { id: string }) {
                             <TextField
                               name="amount_toman"
                               label={rules("amount")}
-                              defaultValue={String(Math.trunc(rule.amount.amount / 10))}
-                              inputMode="numeric"
+                              defaultValue={String(rule.amount.amount / 10)}
+                              inputMode="decimal"
                               ltr
                             />
                             <RewardNote name="amount_toman" />

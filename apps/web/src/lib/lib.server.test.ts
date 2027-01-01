@@ -112,6 +112,12 @@ describe("unwrap / optional", () => {
 });
 
 describe("formatter", () => {
+  it("shows the exact number of rials in both the amount and unscaled tile", () => {
+    expect(formatter("fa").money({ amount: 12_345 })).toBe("۱٬۲۳۴٫۵ تومان");
+    expect(formatter("en").money(12_345)).toBe("1,234.5 Toman");
+    expect(formatter("en").moneyStat(5)).toEqual({ value: "0.5", unit: "Toman" });
+  });
+
   it("formats Rials as Toman with Persian digits and Jalali dates", () => {
     const f = formatter("fa");
     expect(f.money({ amount: 150_000_000 })).toBe("۱۵٬۰۰۰٬۰۰۰ تومان");

@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import type { ActionResult } from "./action-result";
 import { isProblem } from "./api/client";
 import type { ApiResult } from "./api/server";
+import { tomanToRials } from "./toman";
 
 interface Issue {
   loc?: (string | number)[];
@@ -78,10 +79,16 @@ export function int(form: FormData, name: string): number | undefined {
   return Number.isFinite(value) ? Math.trunc(value) : undefined;
 }
 
-/** Toman typed in a form → integer Rials for the API. */
-export function rials(form: FormData, name: string): number | undefined {
-  const toman = int(form, name);
-  return toman === undefined ? undefined : toman * 10;
+/** Leave an empty optional field unset. A malformed amount must stop the edit. */
+export function rials(form: FormData, name: string): number | null | undefined {
+  const raw = text(form, name);
+  return raw === undefined ? undefined : tomanToRials(raw);
+}
+
+export async function invalidAmount(name: string): Promise<Extract<ActionResult, { ok: false }>> {
+  const t = await getTranslations("errors");
+  const title = t("invalidAmount");
+  return { ok: false, error: { status: 422, title, fields: { [name]: title } } };
 }
 
 export function list(form: FormData, name: string): string[] {

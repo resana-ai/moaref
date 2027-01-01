@@ -2,7 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import type { ActionResult } from "@/lib/action-result";
-import { flag, idempotency, int, list, rials, settle, text } from "@/lib/actions";
+import { flag, idempotency, int, invalidAmount, list, rials, settle, text } from "@/lib/actions";
 import { api } from "@/lib/api/client";
 import { ifMatch } from "@/lib/api/server";
 
@@ -85,6 +85,7 @@ export async function releaseReward(form: FormData): Promise<ActionResult> {
 export async function editReward(form: FormData): Promise<ActionResult> {
   const t = await getTranslations("rewards.toast");
   const amount = rials(form, "amount_toman");
+  if (amount === null) return invalidAmount("amount_toman");
   const result = await (
     await api()
   ).PATCH("/v1/rewards/{reward_id}", {

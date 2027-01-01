@@ -2,7 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import type { ActionResult } from "@/lib/action-result";
-import { flag, idempotency, int, list, rials, settle, text } from "@/lib/actions";
+import { flag, idempotency, int, invalidAmount, list, rials, settle, text } from "@/lib/actions";
 import { api } from "@/lib/api/client";
 import { ifMatch } from "@/lib/api/server";
 
@@ -14,7 +14,6 @@ const program = (form: FormData) => ({ params: { path: { program_id: text(form, 
 
 function settings(form: FormData) {
   return {
-    eligible_scope: { all: true, departments: [] },
     exclusions: list(form, "exclusions") as Exclusion[],
     ownership_days: int(form, "ownership_days") ?? 365,
     left_referrer_policy: (text(form, "left_referrer_policy") ?? "hr_decides") as Policy,
@@ -29,12 +28,14 @@ function settings(form: FormData) {
 export async function createProgram(form: FormData): Promise<ActionResult<{ id: string }>> {
   const t = await getTranslations("programs.toast");
   const reward = rials(form, "default_reward_toman");
+  if (reward === null) return invalidAmount("default_reward_toman");
   const result = await (
     await api()
   ).POST("/v1/programs", {
     headers: idempotency(form),
     body: {
       name: text(form, "name") ?? "",
+      eligible_scope: { all: true, departments: [] },
       ...settings(form),
       default_reward: reward === undefined ? null : { amount: reward, currency: "IRR" },
       default_probation_days: int(form, "default_probation_days") ?? 90,
@@ -83,6 +84,8 @@ export async function duplicateProgram(form: FormData): Promise<ActionResult> {
 
 export async function addRule(form: FormData): Promise<ActionResult> {
   const t = await getTranslations("programs.toast");
+  const amount = rials(form, "amount_toman");
+  if (amount === null || amount === undefined) return invalidAmount("amount_toman");
   const scope = (text(form, "scope") ?? "default") as "default" | "department" | "job";
   const result = await (
     await api()
@@ -93,7 +96,7 @@ export async function addRule(form: FormData): Promise<ActionResult> {
       scope,
       department: scope === "department" ? (text(form, "department") ?? null) : null,
       job_id: scope === "job" ? (text(form, "job_id") ?? null) : null,
-      amount: { amount: rials(form, "amount_toman") ?? 0, currency: "IRR" },
+      amount: { amount, currency: "IRR" },
       requires_probation: flag(form, "requires_probation"),
       default_probation_days: int(form, "default_probation_days") ?? 90,
       both_employed_required: flag(form, "both_employed_required"),
@@ -111,6 +114,7 @@ export async function addRule(form: FormData): Promise<ActionResult> {
 export async function updateRule(form: FormData): Promise<ActionResult> {
   const t = await getTranslations("programs.toast");
   const amount = rials(form, "amount_toman");
+  if (amount === null) return invalidAmount("amount_toman");
   const result = await (
     await api()
   ).PATCH("/v1/reward-rules/{rule_id}", {
