@@ -22,7 +22,7 @@ Match the referral to the correct job and program version. A hire and an approve
 
 ## Ask the assistant
 
-> List roles accepting referrals in Moaref. Highlight deadlines and tell me which reward terms need a human check. Do not share a link.
+> List the roles accepting referrals in Moaref. Show today’s reward and the end date of any active campaign for each role. Do not share a link.
 
 [Trace the workflow](agents.md) and compare the evidence with the original record. Use the account with the required authority to decide a pending request.
 

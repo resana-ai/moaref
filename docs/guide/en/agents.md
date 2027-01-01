@@ -8,7 +8,7 @@ Open referrals for one role. Set eligibility and the reward milestone, then prev
 
 ## Try this request
 
-> List roles accepting referrals in Moaref. Highlight deadlines and tell me which reward terms need a human check. Do not share a link.
+> List the roles accepting referrals in Moaref. Show today’s reward and the end date of any active campaign for each role. Do not share a link.
 
 Open Copilot and check the active account, product and workspace. Choose a record you can inspect yourself. If several records match, identify the intended one before continuing.
 

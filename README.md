@@ -22,7 +22,7 @@ Moaref connects the employee who knows a great candidate with the team that need
 </p>
 
 <p align="center">
-<a href="docs/guide/en/index.md">Start here</a> · <a href="docs/guide/en/features.md">Features</a> · <a href="docs/guide/en/agents.md">AI agents</a> · <a href="docs/guide/en/deployment.md#deploy-kubernetes">Kubernetes</a> · <a href="docs/guide/en/deployment.md#deploy-infrastructure">OpenTofu &amp; Terraform</a> · <a href="docs/guide/en/interfaces.md">API and MCP</a> · <a href="docs/explore.html">Interactive manual</a>
+<a href="docs/guide/en/index.md">Start here</a> · <a href="docs/guide/en/features.md">Features</a> · <a href="docs/guide/en/agents.md">AI agents</a> · <a href="docs/guide/en/deployment.md#deploy-kubernetes">Kubernetes</a> · <a href="docs/guide/en/deployment.md#deploy-infrastructure">OpenTofu &amp; Terraform</a> · <a href="docs/guide/en/interfaces.md">API and MCP</a> · <a href="docs/explore.html">Interactive manual (open from checkout)</a>
 </p>
 
 <p align="center">
@@ -48,7 +48,9 @@ Give employees a clear way to refer someone and follow the outcome. Employee ref
 
 Open referrals for one role. Set eligibility and the reward milestone, then preview the invitation an employee will share. Follow the first referral from receipt through review to a recorded reward decision.
 
-![Moaref workspace in English](docs/images/workspace.png)
+**[Find four draft jobs with no reward amount yet displayed and no active referral links.](docs/guide/en/features.md#topic-referable-jobs)**
+
+![Find four draft jobs with no reward amount yet displayed and no active referral links.](docs/images/workspace.png)
 
 ### Follow the workflow
 
@@ -60,24 +62,24 @@ Open referrals for one role. Set eligibility and the reward milestone, then prev
 | 2 | [Create a personal referral link](docs/guide/en/features.md#topic-share-link) | Check the attribution on the personal link. Creating a link alone earns no reward. |
 | 3 | [Track hiring progress](docs/guide/en/features.md#topic-referral-pipeline) | Match the hiring decision to the referral and clear review flags before payment. |
 
-**[Compare four draft jobs and their referral rewards.](docs/guide/en/features.md)**
+**[Compare the referral rewards shown for the four draft jobs.](docs/guide/en/features.md#topic-referable-jobs)**
 
-![Compare four draft jobs and their referral rewards.](docs/images/workflow.png)
+![Compare the referral rewards shown for the four draft jobs.](docs/images/workflow.png)
 
 > [!TIP]
 > **The source and reward rule match the program.** Open the program terms that applied on the referral date. Match the originating link and applicant before recording a reward. If two people claim the same referral, check the attribution history.
 
-**[Review the default reward and the rules for a department or job.](docs/guide/en/features.md)**
+**[Check how the job and department rules change the default reward.](docs/guide/en/features.md#topic-program-rules)**
 
-![Review the default reward and the rules for a department or job.](docs/images/detail.png)
+![Check how the job and department rules change the default reward.](docs/images/detail.png)
 
 ### Explain the reward before you open referrals
 
-Open a job to compare the reward with the rules for its program and department. Preview the terms employees will see. Check the amount, who qualifies and when the reward is due before you publish a version for acceptance.
+Check which reward rule applies to the job. Before publishing the terms, make sure the draft explains who qualifies, the reward amount and when it is due. This example still needs those details.
 
-**[Check the Product designer reward beside the referral funnel.](docs/guide/en/features.md)**
+**[Check the two million toman reward for the Product designer draft before referrals open.](docs/guide/en/features.md#topic-referable-jobs)**
 
-![Check the Product designer reward beside the referral funnel.](docs/images/page.png)
+![Check the two million toman reward for the Product designer draft before referrals open.](docs/images/page.png)
 
 ## AI agents and human review
 
@@ -91,7 +93,7 @@ Open Copilot in the relevant account. Try this request against a record you can 
 <p align="center"><img src="docs/guide/figures/ai.svg" alt="Request, assistant and review in Moaref" width="624"></p>
 
 > [!NOTE]
-> List roles accepting referrals in Moaref. Highlight deadlines and tell me which reward terms need a human check. Do not share a link.
+> List the roles accepting referrals in Moaref. Show today’s reward and the end date of any active campaign for each role. Do not share a link.
 
 Choose **Find roles open to referrals** in the workflow guide. The registered agent is `resana.hire_copilot`. This sequence uses registered tools. Match the referral to the correct job and program version. A hire and an approved reward have separate evidence. Resolve duplicates and appeals before preparing a payroll batch.
 
@@ -120,9 +122,9 @@ sequenceDiagram
 > [!CAUTION]
 > A copied link can carry someone else’s referral attribution. Verify the original referrer and the qualifying milestone before approving a payout.
 
-**[Preview a draft of the employee terms before publishing.](docs/guide/en/features.md)**
+**[Preview the employee referral instructions while the terms are still a draft.](docs/guide/en/features.md#topic-program-terms)**
 
-![Preview a draft of the employee terms before publishing.](docs/images/context.png)
+![Preview the employee referral instructions while the terms are still a draft.](docs/images/context.png)
 
 ## System design
 
